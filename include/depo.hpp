@@ -51,6 +51,8 @@ public:
 
     std::vector<const Urun*> urunler() const;     // ekleme sırasıyla
     std::vector<const Urun*> kritikStok() const;  // stoğu eşiğin altında olanlar
+    // Kritik ürünler, stoğu eşiğin en çok altına düşen önce; eşitlikte barkod sırası.
+    std::vector<const Urun*> acilSiparisler() const;
     // Stokta olup SKT'sine 0..gun gün kalanlar; tarihi geçmiş olanlar girmez.
     // bugun geçersiz bir tarihse liste boş döner.
     std::vector<const Urun*> sktYaklasanlar(const Tarih& bugun, int gun) const;

@@ -201,6 +201,15 @@ void raporlar(const Depo& depo, const Tarih& bugun) {
         ayrac = ", ";
     }
 
+    if (!kritik.empty()) {
+        std::cout << "\nAcil sipariş önceliği :";
+        ayrac = " ";
+        for (const Urun* u : depo.acilSiparisler()) {
+            std::cout << ayrac << u->ad() << " (" << u->kritikEsik() - u->stok() << " eksik)";
+            ayrac = ", ";
+        }
+    }
+
     std::cout << "\nSKT'ye 7 gün kalanlar :";
     const auto yaklasan = depo.sktYaklasanlar(bugun, 7);
     if (yaklasan.empty()) std::cout << " yok";

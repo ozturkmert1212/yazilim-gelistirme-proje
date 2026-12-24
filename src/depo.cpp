@@ -2,6 +2,7 @@
 
 #include "elektronik_urun.hpp"
 #include "gida_urunu.hpp"
+#include "obek.hpp"
 #include "temizlik_urunu.hpp"
 
 #include <utility>
@@ -100,6 +101,20 @@ std::vector<const Urun*> Depo::kritikStok() const {
     for (const auto& u : urunler_) {
         if (u->stok() < u->kritikEsik()) sonuc.push_back(u.get());
     }
+    return sonuc;
+}
+
+std::vector<const Urun*> Depo::acilSiparisler() const {
+    const auto dahaAcil = [](const Urun* a, const Urun* b) {
+        const int eksikA = a->kritikEsik() - a->stok();
+        const int eksikB = b->kritikEsik() - b->stok();
+        return eksikA != eksikB ? eksikA > eksikB : a->barkod() < b->barkod();
+    };
+    Obek<const Urun*, decltype(dahaAcil)> obek(dahaAcil);
+    for (const Urun* u : kritikStok()) obek.ekle(u);
+
+    std::vector<const Urun*> sonuc;
+    for (; !obek.bosMu(); obek.cikar()) sonuc.push_back(obek.tepe());
     return sonuc;
 }
 

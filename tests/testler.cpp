@@ -5,12 +5,14 @@
 #include "gida_urunu.hpp"
 #include "hash_tablosu.hpp"
 #include "kuyruk.hpp"
+#include "obek.hpp"
 #include "para.hpp"
 #include "tarih.hpp"
 #include "temizlik_urunu.hpp"
 #include "yigin.hpp"
 
 #include <cassert>
+#include <functional>
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -24,6 +26,7 @@ using depo::ElektronikUrun;
 using depo::GidaUrunu;
 using depo::HashTablosu;
 using depo::Kuyruk;
+using depo::Obek;
 using depo::Para;
 using depo::Tarih;
 using depo::TemizlikUrunu;
@@ -514,6 +517,40 @@ void testHashTablosu() {
     for (int i = 0; i < 5; ++i) assert(*kat.bul(i * 1024) == i);
 }
 
+void testObek() {
+    Obek<int> o;
+    assert(o.bosMu());
+    o.cikar();  // boşken zararsız
+    o.ekle(5);
+    assert(o.tepe() == 5 && o.boyut() == 1);
+    o.cikar();
+    assert(o.bosMu());
+
+    for (int x : {4, 9, 1, 7, 1, 8, 3}) o.ekle(x);
+    std::vector<int> cikan;
+    for (; !o.bosMu(); o.cikar()) cikan.push_back(o.tepe());
+    assert((cikan == std::vector<int>{1, 1, 3, 4, 7, 8, 9}));
+
+    // Ters karşılaştırıcıyla en büyük üstte
+    Obek<int, std::greater<int>> buyukOnce;
+    for (int x : {4, 9, 1}) buyukOnce.ekle(x);
+    assert(buyukOnce.tepe() == 9);
+}
+
+void testAcilSiparisler() {
+    Depo depo;
+    assert(depo.acilSiparisler().empty());
+    depo.ekle(std::make_unique<TemizlikUrunu>("1", "Bol", Para(100), 50, 5));
+    depo.ekle(std::make_unique<TemizlikUrunu>("2", "Esikte", Para(100), 5, 5));
+    depo.ekle(std::make_unique<TemizlikUrunu>("4", "Az eksik", Para(100), 3, 5));
+    depo.ekle(std::make_unique<TemizlikUrunu>("5", "Cok eksik", Para(100), 10, 40));
+    depo.ekle(std::make_unique<TemizlikUrunu>("3", "Az eksik 2", Para(100), 0, 2));
+
+    std::string sira;
+    for (const Urun* u : depo.acilSiparisler()) sira += u->barkod();
+    assert(sira == "534");  // 30 eksik, sonra 2'şer eksik olanlar barkod sırasıyla
+}
+
 int main() {
     testPara();
     testTarih();
@@ -529,5 +566,7 @@ int main() {
     testParaOku();
     testOrnekVeriVeListe();
     testHashTablosu();
+    testObek();
+    testAcilSiparisler();
     std::cout << "Tüm testler geçti\n";
 }
