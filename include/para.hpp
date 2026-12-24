@@ -2,6 +2,8 @@
 
 #include <compare>
 #include <iosfwd>
+#include <optional>
+#include <string>
 
 namespace depo {
 
@@ -30,5 +32,8 @@ private:
 };
 
 Para operator*(int adet, const Para& p);  // 3 * p için
+
+// "12", "12,5" ve "12,50" (ya da noktalı) biçimlerini okur; başka her şeyde boş döner.
+std::optional<Para> paraOku(const std::string& metin);
 
 }  // namespace depo

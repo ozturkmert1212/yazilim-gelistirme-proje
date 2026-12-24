@@ -11,6 +11,7 @@ public:
 
     std::string kategori() const override;
     int kdvYuzde() const override;
+    std::string detay() const override;
     bool gecerliMi() const override;
 
     int garantiAy() const { return garantiAy_; }

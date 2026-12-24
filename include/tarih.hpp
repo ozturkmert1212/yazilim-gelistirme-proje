@@ -24,4 +24,7 @@ std::istream& operator>>(std::istream& is, Tarih& t);
 // a'dan b'ye kaç gün var? b daha önceyse negatif. İkisi de geçerli tarih olmalı.
 int gunFarki(const Tarih& a, const Tarih& b);
 
+Tarih gunEkle(const Tarih& t, int gun);
+Tarih bugununTarihi();  // sistem saatinden, Türkiye saatiyle
+
 }  // namespace depo

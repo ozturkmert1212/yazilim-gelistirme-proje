@@ -3,6 +3,7 @@
 #include "para.hpp"
 #include "tarih.hpp"
 
+#include <iosfwd>
 #include <optional>
 #include <string>
 
@@ -22,6 +23,7 @@ public:
     virtual int kdvYuzde() const = 0;
     virtual bool satilabilirMi(const Tarih& bugun) const;  // taban kural: stokta var mı?
     virtual std::optional<Tarih> skt() const { return std::nullopt; }  // yalnız SKT'li türler
+    virtual std::string detay() const { return ""; }  // listede parantez içinde yazılır
     virtual bool gecerliMi() const;  // alanlar anlamlı mı? (ad dolu, stok negatif değil...)
 
     const std::string& barkod() const { return barkod_; }
@@ -42,5 +44,7 @@ private:
     int stok_;
     int kritikEsik_;
 };
+
+std::ostream& operator<<(std::ostream& os, const Urun& u);  // tek satırlık liste görünümü
 
 }  // namespace depo

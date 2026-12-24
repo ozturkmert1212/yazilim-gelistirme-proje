@@ -1,5 +1,9 @@
 #include "depo.hpp"
 
+#include "elektronik_urun.hpp"
+#include "gida_urunu.hpp"
+#include "temizlik_urunu.hpp"
+
 #include <utility>
 
 namespace depo {
@@ -10,6 +14,17 @@ bool Depo::ekle(std::unique_ptr<Urun> urun) {
     }
     urunler_.push_back(std::move(urun));
     return true;
+}
+
+int Depo::ornekVeriEkle(const Tarih& bugun) {
+    int eklenen = 0;
+    eklenen += ekle(std::make_unique<GidaUrunu>("8690001", "Süt 1 L", Para(3250), 12, 5,
+                                                gunEkle(bugun, 3)));
+    eklenen += ekle(std::make_unique<ElektronikUrun>("8690042", "AA Pil (4'lü)", Para(8990), 3,
+                                                     5, 24));
+    eklenen += ekle(std::make_unique<TemizlikUrunu>("8690077", "Bulaşık Det.", Para(7400), 20,
+                                                    5));
+    return eklenen;
 }
 
 Urun* Depo::bul(const std::string& barkod) {
@@ -67,6 +82,14 @@ bool Depo::siparisTeslimAl() {
     if (!stokGiris(siparis.barkod, siparis.miktar)) return false;
     siparisler_.cikar();
     return true;
+}
+
+std::vector<const Urun*> Depo::urunler() const {
+    std::vector<const Urun*> sonuc;
+    for (const auto& u : urunler_) {
+        sonuc.push_back(u.get());
+    }
+    return sonuc;
 }
 
 std::vector<const Urun*> Depo::kritikStok() const {

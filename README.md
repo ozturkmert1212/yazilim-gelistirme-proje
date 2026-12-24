@@ -5,9 +5,29 @@ KTÜ Yazılım Geliştirme I (BILB2001) dönem projesi.
 
 ## Derleme ve test
 
+Gerekenler: C++20 derleyici (g++ 11+, clang++ 14+ ya da Visual Studio 2022) ve CMake 3.20+.
+
+macOS / Linux:
+
 ```bash
 cmake -S . -B build
 cmake --build build
 ctest --test-dir build --output-on-failure
 ./build/uygulama
 ```
+
+Windows (Visual Studio 2022); `chcp 65001` Türkçe karakterler içindir:
+
+```bat
+cmake -S . -B build
+cmake --build build --config Debug
+ctest --test-dir build -C Debug --output-on-failure
+chcp 65001
+build\Debug\uygulama.exe
+```
+
+## Kullanım
+
+Menüden numara seçilir. `9` üç örnek ürün (süt, pil, bulaşık deterjanı) yükler; ardından `2` ile
+listelenir, `8` ile raporlar görülür. Hareket geçmişi ve bekleyen siparişler de raporlardadır.
+Tarih `2026 11 23`, fiyat `32,50` biçiminde girilir. Veriler yalnız program açıkken tutulur.

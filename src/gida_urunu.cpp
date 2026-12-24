@@ -1,5 +1,6 @@
 #include "gida_urunu.hpp"
 
+#include <sstream>
 #include <utility>
 
 namespace depo {
@@ -14,6 +15,12 @@ int GidaUrunu::kdvYuzde() const { return 10; }
 
 bool GidaUrunu::satilabilirMi(const Tarih& bugun) const {
     return Urun::satilabilirMi(bugun) && bugun <= skt_;  // son gün hâlâ satılabilir
+}
+
+std::string GidaUrunu::detay() const {
+    std::ostringstream os;
+    os << "SKT " << skt_;
+    return os.str();
 }
 
 bool GidaUrunu::gecerliMi() const { return Urun::gecerliMi() && skt_.gecerliMi(); }

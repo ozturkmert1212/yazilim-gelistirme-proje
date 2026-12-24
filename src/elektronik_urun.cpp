@@ -13,6 +13,10 @@ std::string ElektronikUrun::kategori() const { return "Elektronik"; }
 
 int ElektronikUrun::kdvYuzde() const { return 20; }
 
+std::string ElektronikUrun::detay() const {
+    return "garanti " + std::to_string(garantiAy_) + " ay";
+}
+
 bool ElektronikUrun::gecerliMi() const { return Urun::gecerliMi() && garantiAy_ >= 0; }
 
 }  // namespace depo
