@@ -4,7 +4,14 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_library(cekirdek src/para.cpp src/tarih.cpp)
+add_library(cekirdek
+  src/para.cpp
+  src/tarih.cpp
+  src/urun.cpp
+  src/gida_urunu.cpp
+  src/elektronik_urun.cpp
+  src/temizlik_urunu.cpp
+)
 target_include_directories(cekirdek PUBLIC include)
 if(MSVC)
   target_compile_options(cekirdek PUBLIC /W4 /utf-8)

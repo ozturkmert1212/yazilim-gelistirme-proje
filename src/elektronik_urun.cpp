@@ -1,0 +1,16 @@
+#include "elektronik_urun.hpp"
+
+#include <utility>
+
+namespace depo {
+
+ElektronikUrun::ElektronikUrun(std::string barkod, std::string ad, Para fiyat, int stok,
+                               int kritikEsik, int garantiAy)
+    : Urun(std::move(barkod), std::move(ad), fiyat, stok, kritikEsik),
+      garantiAy_(garantiAy) {}
+
+std::string ElektronikUrun::kategori() const { return "Elektronik"; }
+
+int ElektronikUrun::kdvYuzde() const { return 20; }
+
+}  // namespace depo
