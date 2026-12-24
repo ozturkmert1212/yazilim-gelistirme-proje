@@ -455,7 +455,7 @@ void testParaOku() {
     assert(paraOku("12,05") == Para(1205));
     assert(paraOku("32.50") == Para(3250));
     assert(paraOku("0") == Para(0));
-    for (const char* hatali : {"", ",", "12,", ",50", "abc", "12a", "-5", "1.250", "1.250,00",
+    for (const char* hatali : {"", ",", "12,", ",50", "abc", "12a", "12,5a", "-5", "1.250", "1.250,00",
                                "12,345", "1 2", "9999999999999999"}) {
         assert(!paraOku(hatali));
     }
@@ -478,6 +478,11 @@ void testOrnekVeriVeListe() {
            " (garanti 24 ay)");
     assert(metin(*urunler[2]) ==
            "[Temizlik]   8690077       Bulaşık Det.             74,00 TL  stok   20  KDV %20");
+
+    // Sütunu dolduran barkod ve ad yanındakine yapışmaz
+    assert(metin(TemizlikUrunu("12345678901234", "Yirmi harflik ürün a", Para(100'000'000), 1,
+                               0)) ==
+           "[Temizlik]   12345678901234 Yirmi harflik ürün a 1000000,00 TL  stok    1  KDV %20");
 
     // Ödevdeki örnek oturumun raporları
     assert(depo.toplamDeger() == Para(213970));

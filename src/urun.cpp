@@ -14,13 +14,14 @@ bool yaziVarMi(const std::string& s) {
     return s.find_first_not_of(" \t\r\n") != std::string::npos;
 }
 
-// Metni boşlukla genişliğe tamamlar. std::setw bayt saydığı için "ı", "ş" gibi iki baytlık
+// Metni boşlukla genişliğe tamamlar; sığmasa da sonraki sütuna yapışmasın diye en az bir
+// boşluk bırakır. std::setw bayt saydığı için "ı", "ş" gibi iki baytlık
 // harflerde sütunlar kayardı; burada UTF-8 devam baytları sayılmaz.
 std::string doldur(std::string s, std::ptrdiff_t genislik) {
     const auto harf = std::count_if(s.begin(), s.end(), [](char c) {
         return (static_cast<unsigned char>(c) & 0xC0) != 0x80;
     });
-    if (harf < genislik) s.append(static_cast<std::size_t>(genislik - harf), ' ');
+    s.append(static_cast<std::size_t>(std::max<std::ptrdiff_t>(genislik - harf, 1)), ' ');
     return s;
 }
 
