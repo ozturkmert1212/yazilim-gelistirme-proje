@@ -3,7 +3,7 @@
 Bir marketin ürünlerini, fiyatlarını ve stoklarını izleyen C++20 konsol uygulaması.
 KTÜ Yazılım Geliştirme I (BILB2001) dönem projesi.
 
-- **Ekip:** Mert Öztürk, _[DOLDURUN: diğer üyeler]_
+- **Ekip:** Mert Öztürk (tek kişi)
 - **Rapor:** [docs/rapor.pdf](docs/rapor.pdf) (kaynağı `docs/rapor.html`)
 - **Sınıf diyagramı:** [docs/sinif-diyagrami.png](docs/sinif-diyagrami.png)
 - **Demo videosu:** _[DOLDURUN: bağlantı]_
