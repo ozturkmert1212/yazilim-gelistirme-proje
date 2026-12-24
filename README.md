@@ -29,5 +29,16 @@ build\Debug\uygulama.exe
 ## Kullanım
 
 Menüden numara seçilir. `9` üç örnek ürün (süt, pil, bulaşık deterjanı) yükler; ardından `2` ile
-listelenir, `8` ile raporlar görülür. Hareket geçmişi ve bekleyen siparişler de raporlardadır.
+listelenir, `8` ile raporlar görülür. Hareket geçmişi, bekleyen siparişler, acil sipariş önceliği
+ve alfabetik katalog da raporlardadır.
 Tarih `2026 11 23`, fiyat `32,50` biçiminde girilir. Veriler yalnız program açıkken tutulur.
+
+## Ek puan maddeleri
+
+| Madde | Nerede |
+|---|---|
+| E1 Barkoda göre O(1) arama | `HashTablosu<Anahtar, Deger>`, `Depo::bul` |
+| E2 Acil sipariş önceliği | `Obek<T>`, `Depo::acilSiparisler` |
+| E3 Alfabetik katalog | `IkiliAramaAgaci<T>`, `Depo::katalog` |
+| E4 İstisnalar ve güçlü garanti | `hatalar.hpp`, `Depo::stokGiris` / `stokCikis` / `siparisVer` |
+| E5 Generic algoritmalar | `algoritmalar.hpp`, `Depo`'nun raporları |

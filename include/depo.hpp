@@ -33,19 +33,20 @@ public:
     Urun* bul(const std::string& barkod);
     const Urun* bul(const std::string& barkod) const;
 
-    // Ürün yoksa, miktar pozitif değilse, stok yetmiyorsa ya da Urun::enCokStok aşılacaksa
-    // false döner; stok ve geçmiş değişmez.
-    bool stokGiris(const std::string& barkod, int miktar);
-    bool stokCikis(const std::string& barkod, int miktar);
+    // Olmazsa UrunBulunamadi, YetersizStok ya da GecersizMiktar fırlatır. Güçlü garanti:
+    // hata olursa (bellek bitse bile) stok, geçmiş ve siparişler hiç değişmemiş olur.
+    void stokGiris(const std::string& barkod, int miktar);
+    void stokCikis(const std::string& barkod, int miktar);
 
     // Son hareketin tersini uygular ve onu geçmişten siler. Geçmiş boşsa false döner.
     bool geriAl();
     const Yigin<StokHareketi>& gecmis() const { return gecmis_; }  // en yeniden en eskiye
 
-    // Kayıtlı bir ürün için sipariş bekletir; miktar 1..Urun::enCokStok olmalı.
-    bool siparisVer(const std::string& barkod, int miktar);
-    // Öndeki siparişi stoğa ekler; bu giriş geçmişe de yazılır. Bekleyen yoksa ya da
-    // stok sınırı aşılacaksa false döner, sipariş kuyrukta kalır.
+    // Siparişi bekletir. Ürün yoksa UrunBulunamadi, miktar 1..Urun::enCokStok değilse
+    // GecersizMiktar fırlatır.
+    void siparisVer(const std::string& barkod, int miktar);
+    // Öndeki siparişi stoğa ekler; bu giriş geçmişe de yazılır. Bekleyen yoksa false döner.
+    // Stok sınırı aşılacaksa GecersizMiktar fırlatır, sipariş kuyrukta kalır.
     bool siparisTeslimAl();
     const Kuyruk<Siparis>& bekleyenSiparisler() const { return siparisler_; }
 
@@ -61,7 +62,7 @@ public:
     Para toplamDeger() const;  // KDV hariç
 
 private:
-    bool hareketUygula(const std::string& barkod, int fark);
+    void hareketUygula(const std::string& barkod, int fark);
 
     std::vector<std::unique_ptr<Urun>> urunler_;
     HashTablosu<std::string, Urun*> barkodTablosu_;  // gözlemci; sahip yine urunler_

@@ -6,6 +6,7 @@
 #include "elektronik_urun.hpp"
 #include "gida_urunu.hpp"
 #include "hash_tablosu.hpp"
+#include "hatalar.hpp"
 #include "ikili_arama_agaci.hpp"
 #include "kuyruk.hpp"
 #include "obek.hpp"
@@ -27,6 +28,7 @@
 using depo::Depo;
 using depo::ElektronikUrun;
 using depo::GidaUrunu;
+using depo::GecersizMiktar;
 using depo::HashTablosu;
 using depo::IkiliAramaAgaci;
 using depo::Kuyruk;
@@ -35,6 +37,8 @@ using depo::Para;
 using depo::Tarih;
 using depo::TemizlikUrunu;
 using depo::Urun;
+using depo::UrunBulunamadi;
+using depo::YetersizStok;
 using depo::Yigin;
 
 template <typename T>
@@ -42,6 +46,17 @@ std::string metin(const T& deger) {
     std::ostringstream os;
     os << deger;
     return os.str();
+}
+
+// islem, Hata türünden (ya da ondan türeyen) bir istisna fırlatıyor mu?
+template <typename Hata, typename Islem>
+bool firlatir(Islem islem) {
+    try {
+        islem();
+    } catch (const Hata&) {
+        return true;
+    }
+    return false;
 }
 
 void testPara() {
@@ -207,25 +222,26 @@ void testDepoStok() {
     depo.ekle(std::make_unique<TemizlikUrunu>("1", "Sabun", Para(2000), 12, 5));
     const Urun* sabun = depo.bul("1");
 
-    assert(depo.stokGiris("1", 3));
+    depo.stokGiris("1", 3);
     assert(sabun->stok() == 15);
-    assert(!depo.stokCikis("1", 16));  // yetersiz
+    assert(firlatir<YetersizStok>([&] { depo.stokCikis("1", 16); }));  // yetersiz
     assert(sabun->stok() == 15);
-    assert(depo.stokCikis("1", 15));  // tam stok kadar
+    depo.stokCikis("1", 15);  // tam stok kadar
     assert(sabun->stok() == 0);
-    assert(!depo.stokCikis("1", 1));
+    assert(firlatir<YetersizStok>([&] { depo.stokCikis("1", 1); }));
 
-    assert(!depo.stokGiris("1", 0));
-    assert(!depo.stokGiris("1", -5));
-    assert(!depo.stokCikis("1", -5));
-    assert(!depo.stokGiris("yok", 1));
-    assert(!depo.stokCikis("yok", 1));
+    assert(firlatir<GecersizMiktar>([&] { depo.stokGiris("1", 0); }));
+    assert(firlatir<GecersizMiktar>([&] { depo.stokGiris("1", -5); }));
+    assert(firlatir<GecersizMiktar>([&] { depo.stokCikis("1", -5); }));
+    assert(firlatir<UrunBulunamadi>([&] { depo.stokGiris("yok", 1); }));
+    assert(firlatir<UrunBulunamadi>([&] { depo.stokCikis("yok", 1); }));
     assert(sabun->stok() == 0);
 
     // Üst sınır: tam sınıra kadar girilir, bir fazlası reddedilir
-    assert(depo.stokGiris("1", Urun::enCokStok));
-    assert(!depo.stokGiris("1", 1));
-    assert(!depo.stokGiris("1", std::numeric_limits<int>::max()));  // int taşmaz
+    depo.stokGiris("1", Urun::enCokStok);
+    assert(firlatir<GecersizMiktar>([&] { depo.stokGiris("1", 1); }));
+    assert(firlatir<GecersizMiktar>(
+        [&] { depo.stokGiris("1", std::numeric_limits<int>::max()); }));  // int taşmaz
     assert(sabun->stok() == Urun::enCokStok);
 }
 
@@ -331,15 +347,15 @@ void testGecmisVeGeriAl() {
     assert(depo.gecmis().bosMu());  // ürün eklemek hareket sayılmaz
     assert(!depo.geriAl());
 
-    assert(depo.stokGiris("1", 5));
-    assert(depo.stokCikis("2", 8));
-    assert(depo.stokCikis("1", 15));
+    depo.stokGiris("1", 5);
+    depo.stokCikis("2", 8);
+    depo.stokCikis("1", 15);
 
     // Reddedilen işlemler geçmişe yazılmaz
-    assert(!depo.stokCikis("1", 1));
-    assert(!depo.stokGiris("1", Urun::enCokStok + 1));
-    assert(!depo.stokGiris("yok", 1));
-    assert(!depo.stokGiris("1", 0));
+    assert(firlatir<YetersizStok>([&] { depo.stokCikis("1", 1); }));
+    assert(firlatir<GecersizMiktar>([&] { depo.stokGiris("1", Urun::enCokStok + 1); }));
+    assert(firlatir<UrunBulunamadi>([&] { depo.stokGiris("yok", 1); }));
+    assert(firlatir<GecersizMiktar>([&] { depo.stokGiris("1", 0); }));
     assert(depo.gecmis().boyut() == 3);
 
     // En yeniden en eskiye
@@ -359,7 +375,7 @@ void testGecmisVeGeriAl() {
     assert(!depo.geriAl());
 
     // Geri almadan sonra yeni hareket
-    assert(depo.stokCikis("1", 1));
+    depo.stokCikis("1", 1);
     assert(depo.gecmis().tepe().miktar == -1 && depo.gecmis().boyut() == 1);
 }
 
@@ -415,16 +431,16 @@ void testSiparisler() {
     depo.ekle(std::make_unique<TemizlikUrunu>("2", "Deterjan", Para(7400), 20, 5));
 
     // Reddedilen siparişler kuyruğa girmez
-    assert(!depo.siparisVer("yok", 1));
-    assert(!depo.siparisVer("1", 0));
-    assert(!depo.siparisVer("1", -1));
-    assert(!depo.siparisVer("1", Urun::enCokStok + 1));
+    assert(firlatir<UrunBulunamadi>([&] { depo.siparisVer("yok", 1); }));
+    assert(firlatir<GecersizMiktar>([&] { depo.siparisVer("1", 0); }));
+    assert(firlatir<GecersizMiktar>([&] { depo.siparisVer("1", -1); }));
+    assert(firlatir<GecersizMiktar>([&] { depo.siparisVer("1", Urun::enCokStok + 1); }));
     assert(depo.bekleyenSiparisler().bosMu());
 
     // Sipariş vermek stoğu ve geçmişi değiştirmez
-    assert(depo.siparisVer("1", 5));
-    assert(depo.siparisVer("2", 7));
-    assert(depo.siparisVer("1", 9));
+    depo.siparisVer("1", 5);
+    depo.siparisVer("2", 7);
+    depo.siparisVer("1", 9);
     assert(depo.bul("1")->stok() == 10);
     assert(depo.gecmis().bosMu());
 
@@ -449,10 +465,10 @@ void testSiparisler() {
     assert(!depo.siparisTeslimAl());
 
     // Stok sınırı aşılacaksa sipariş bekler, yer açılınca teslim alınır
-    assert(depo.siparisVer("1", Urun::enCokStok));
-    assert(!depo.siparisTeslimAl());
+    depo.siparisVer("1", Urun::enCokStok);
+    assert(firlatir<GecersizMiktar>([&] { depo.siparisTeslimAl(); }));
     assert(depo.bul("1")->stok() == 19 && depo.bekleyenSiparisler().boyut() == 1);
-    assert(depo.stokCikis("1", 19));
+    depo.stokCikis("1", 19);
     assert(depo.siparisTeslimAl());
     assert(depo.bul("1")->stok() == Urun::enCokStok);
 }
@@ -635,6 +651,44 @@ void testAlgoritmalar() {
     assert(sira == "8690077 8690001 8690042 ");
 }
 
+void testHatalarVeGucluGaranti() {
+    static_assert(std::is_base_of_v<depo::DepoHatasi, YetersizStok>);
+    static_assert(std::is_base_of_v<depo::DepoHatasi, UrunBulunamadi>);
+    static_assert(std::is_base_of_v<depo::DepoHatasi, GecersizMiktar>);
+
+    Depo depo;
+    depo.ornekVeriEkle(Tarih{2026, 11, 23});
+    depo.stokGiris("8690001", 2);
+    depo.siparisVer("8690001", Urun::enCokStok);  // teslim alınamayacak kadar çok
+
+    const auto durum = [&depo] {
+        std::ostringstream os;
+        for (const Urun* u : depo.urunler()) os << u->stok() << ' ';
+        for (const auto& h : depo.gecmis()) os << h.barkod << h.miktar << ' ';
+        for (const auto& s : depo.bekleyenSiparisler()) os << s.barkod << s.miktar << ' ';
+        return os.str();
+    };
+    const std::string once = durum();
+
+    try {
+        depo.stokCikis("8690001", 15);
+        assert(false);
+    } catch (const YetersizStok& hata) {  // ödevdeki örnek oturumun iletisi
+        assert(std::string(hata.what()) ==
+               "Yetersiz stok: Süt 1 L için en çok 14 adet çıkılabilir.");
+    }
+    assert(firlatir<UrunBulunamadi>([&] { depo.stokGiris("yok", 1); }));
+    assert(firlatir<UrunBulunamadi>([&] { depo.siparisVer("yok", 1); }));
+    assert(firlatir<GecersizMiktar>([&] { depo.stokGiris("8690001", Urun::enCokStok); }));
+    assert(firlatir<GecersizMiktar>(
+        [&] { depo.stokCikis("8690001", std::numeric_limits<int>::min()); }));
+    assert(firlatir<GecersizMiktar>([&] { depo.siparisTeslimAl(); }));
+    assert(durum() == once);  // hiçbir hata iz bırakmadı
+
+    assert(depo.geriAl());  // hatalardan sonra geri alma hâlâ doğru hareketi bulur
+    assert(depo.bul("8690001")->stok() == 12);
+}
+
 int main() {
     testPara();
     testTarih();
@@ -655,5 +709,6 @@ int main() {
     testIkiliAramaAgaci();
     testAlfabeVeKatalog();
     testAlgoritmalar();
+    testHatalarVeGucluGaranti();
     std::cout << "Tüm testler geçti\n";
 }
