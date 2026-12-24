@@ -24,7 +24,7 @@ Toplam topla(const std::vector<T>& liste, Toplam baslangic, Deger deger) {
 }
 
 // Araya sokmalı sıralama; eşitlerin sırası korunur.
-// shortcut: O(n^2), on binlerce kayıt sıralanacaksa birleştirmeli sıralamaya geç.
+// shortcut: O(n^2), birkaç binden çok kayıt sıralanacaksa birleştirmeli sıralamaya geç.
 template <typename T, typename Once>
 void sirala(std::vector<T>& liste, Once once) {
     for (std::size_t i = 1; i < liste.size(); ++i) {

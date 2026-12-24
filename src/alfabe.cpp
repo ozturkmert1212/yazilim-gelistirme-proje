@@ -1,13 +1,13 @@
 #include "alfabe.hpp"
 
 #include <cstddef>
-#include <vector>
 
 namespace depo {
 
 namespace {
 
 // Harfin sırası: ASCII harfler ikişer aralıklı, Türkçe harfler aralarda.
+// Şapkalı harfler şapkasızıyla aynı sırada.
 struct TurkceHarf {
     const char* utf8;
     int sira;
@@ -17,8 +17,11 @@ constexpr TurkceHarf turkceHarfler[] = {
     {"ç", 2 * 'c' + 1}, {"Ç", 2 * 'c' + 1}, {"ğ", 2 * 'g' + 1}, {"Ğ", 2 * 'g' + 1},
     {"ı", 2 * 'i' - 1}, {"I", 2 * 'i' - 1}, {"İ", 2 * 'i'},     {"ö", 2 * 'o' + 1},
     {"Ö", 2 * 'o' + 1}, {"ş", 2 * 's' + 1}, {"Ş", 2 * 's' + 1}, {"ü", 2 * 'u' + 1},
-    {"Ü", 2 * 'u' + 1},
+    {"Ü", 2 * 'u' + 1}, {"â", 2 * 'a'},     {"Â", 2 * 'a'},     {"î", 2 * 'i'},
+    {"Î", 2 * 'i'},     {"û", 2 * 'u'},     {"Û", 2 * 'u'},
 };
+
+}  // namespace
 
 std::vector<int> siraAnahtari(const std::string& metin) {
     std::vector<int> anahtar;
@@ -39,12 +42,6 @@ std::vector<int> siraAnahtari(const std::string& metin) {
         }
     }
     return anahtar;
-}
-
-}  // namespace
-
-bool alfabetikOnce(const std::string& a, const std::string& b) {
-    return siraAnahtari(a) < siraAnahtari(b);
 }
 
 }  // namespace depo

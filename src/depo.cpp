@@ -117,14 +117,16 @@ std::vector<const Urun*> Depo::urunler() const {
 }
 
 std::vector<const Urun*> Depo::katalog() const {
-    const auto adaGore = [](const Urun* a, const Urun* b) {
-        return alfabetikOnce(a->ad(), b->ad());
+    struct Kayit {
+        std::vector<int> anahtar;  // her karşılaştırmada değil, ürün başına bir kez hesaplanır
+        const Urun* urun;
     };
-    IkiliAramaAgaci<const Urun*, decltype(adaGore)> agac(adaGore);
-    for (const auto& u : urunler_) agac.ekle(u.get());
+    const auto adaGore = [](const Kayit& a, const Kayit& b) { return a.anahtar < b.anahtar; };
+    IkiliAramaAgaci<Kayit, decltype(adaGore)> agac(adaGore);
+    for (const auto& u : urunler_) agac.ekle({siraAnahtari(u->ad()), u.get()});
 
     std::vector<const Urun*> sonuc;
-    agac.icSiraGez([&sonuc](const Urun* u) { sonuc.push_back(u); });
+    agac.icSiraGez([&sonuc](const Kayit& k) { sonuc.push_back(k.urun); });
     return sonuc;
 }
 

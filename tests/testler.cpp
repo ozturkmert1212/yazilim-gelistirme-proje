@@ -551,6 +551,12 @@ void testObek() {
     for (; !o.bosMu(); o.cikar()) cikan.push_back(o.tepe());
     assert((cikan == std::vector<int>{1, 1, 3, 4, 7, 8, 9}));
 
+    // Her yeni en küçük, dipten tepeye kadar çıkar
+    for (int x = 100; x > 0; --x) {
+        o.ekle(x);
+        assert(o.tepe() == x);
+    }
+
     // Ters karşılaştırıcıyla en büyük üstte
     Obek<int, std::greater<int>> buyukOnce;
     for (int x : {4, 9, 1}) buyukOnce.ekle(x);
@@ -590,8 +596,30 @@ void testIkiliAramaAgaci() {
     assert(gez(derin).size() == 10'000 && gez(derin).front() == -9'999);
 }
 
+void testAgacYikimi() {
+    // Sağa uzayan ağaçta kök ilk silinmeli. Özyinelemeli varsayılan yıkıcı en dipten başlardı
+    // ve uzun ağaçta çağrı yığınını taşırırdı.
+    struct Kaydeden {
+        std::string* iz;
+        void operator()(const int* p) const {
+            *iz += std::to_string(*p);
+        }
+    };
+    using Isaretci = std::unique_ptr<const int, Kaydeden>;
+    const auto once = [](const Isaretci& a, const Isaretci& b) { return *a < *b; };
+    const int sayilar[] = {1, 2, 3};
+    std::string iz;
+    {
+        IkiliAramaAgaci<Isaretci, decltype(once)> agac(once);
+        for (const int& x : sayilar) agac.ekle(Isaretci(&x, Kaydeden{&iz}));
+    }
+    assert(iz == "123");
+}
+
 void testAlfabeVeKatalog() {
-    using depo::alfabetikOnce;
+    const auto alfabetikOnce = [](const std::string& a, const std::string& b) {
+        return depo::siraAnahtari(a) < depo::siraAnahtari(b);
+    };
     const std::vector<std::string> sirali = {"",     "Armut", "Cam",  "çay",   "Dal",  "Gaz",
                                              "Ğ",    "Halı",  "ılık", "Isı",   "İncir", "jel",
                                              "Orman", "Ördek", "Pil", "Sabun", "Şeker", "Tuz",
@@ -601,6 +629,9 @@ void testAlfabeVeKatalog() {
             assert(alfabetikOnce(sirali[i], sirali[j]) == (i < j));
         }
     }
+    // Şapkalı harfler şapkasızı gibi sıralanır
+    assert(alfabetikOnce("Kâğıt", "Kuzu") && alfabetikOnce("Lâle", "Limon"));
+    assert(!alfabetikOnce("ÂÎÛ", "aiu") && !alfabetikOnce("aiu", "âîû"));
     assert(!alfabetikOnce("ŞEKER", "şeker") && !alfabetikOnce("şeker", "ŞEKER"));
 
     Depo depo;
@@ -707,6 +738,7 @@ int main() {
     testObek();
     testAcilSiparisler();
     testIkiliAramaAgaci();
+    testAgacYikimi();
     testAlfabeVeKatalog();
     testAlgoritmalar();
     testHatalarVeGucluGaranti();

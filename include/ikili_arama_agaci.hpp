@@ -8,7 +8,7 @@
 namespace depo {
 
 // Düğümün solunda ondan önce gelenler, sağında diğerleri durur; iç sıra gezinme sıralı verir.
-// shortcut: dengelenmez, sıralı eklemede O(n) derinleşir; on binlerce ürün olursa dengeli ağaca geç.
+// shortcut: dengelenmez, sıralı eklemede O(n) derinleşir; birkaç binden çok ürün olursa dengeli ağaca geç.
 template <typename T, typename Once = std::less<T>>
 class IkiliAramaAgaci {
     struct Dugum {
