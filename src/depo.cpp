@@ -1,7 +1,12 @@
 #include "depo.hpp"
 
+#include "alfabe.hpp"
+#include "algoritmalar.hpp"
 #include "elektronik_urun.hpp"
 #include "gida_urunu.hpp"
+#include "hatalar.hpp"
+#include "ikili_arama_agaci.hpp"
+#include "obek.hpp"
 #include "temizlik_urunu.hpp"
 
 #include <utility>
@@ -12,7 +17,14 @@ bool Depo::ekle(std::unique_ptr<Urun> urun) {
     if (urun == nullptr || !urun->gecerliMi() || bul(urun->barkod()) != nullptr) {
         return false;
     }
+    Urun* ham = urun.get();
     urunler_.push_back(std::move(urun));
+    try {
+        barkodTablosu_.ekle(ham->barkod(), ham);
+    } catch (...) {  // bellek bitti: ürün listede olup tabloda olmasın
+        urunler_.pop_back();
+        throw;
+    }
     return true;
 }
 
@@ -28,37 +40,45 @@ int Depo::ornekVeriEkle(const Tarih& bugun) {
 }
 
 Urun* Depo::bul(const std::string& barkod) {
-    for (const auto& u : urunler_) {
-        if (u->barkod() == barkod) return u.get();
-    }
-    return nullptr;
+    Urun* const* kayit = barkodTablosu_.bul(barkod);
+    return kayit == nullptr ? nullptr : *kayit;
 }
 
 const Urun* Depo::bul(const std::string& barkod) const {
-    for (const auto& u : urunler_) {
-        if (u->barkod() == barkod) return u.get();
-    }
-    return nullptr;
+    Urun* const* kayit = barkodTablosu_.bul(barkod);
+    return kayit == nullptr ? nullptr : *kayit;
 }
 
-bool Depo::stokGiris(const std::string& barkod, int miktar) {
-    return miktar > 0 && hareketUygula(barkod, miktar);
+namespace {
+
+void miktariDenetle(int miktar) {
+    if (miktar <= 0) throw GecersizMiktar("Miktar pozitif olmalı.");
 }
 
-bool Depo::stokCikis(const std::string& barkod, int miktar) {
-    return miktar > 0 && hareketUygula(barkod, -miktar);
+}  // namespace
+
+void Depo::stokGiris(const std::string& barkod, int miktar) {
+    miktariDenetle(miktar);
+    hareketUygula(barkod, miktar);
 }
 
-bool Depo::hareketUygula(const std::string& barkod, int fark) {
+void Depo::stokCikis(const std::string& barkod, int miktar) {
+    miktariDenetle(miktar);
+    hareketUygula(barkod, -miktar);
+}
+
+void Depo::hareketUygula(const std::string& barkod, int fark) {
     Urun* urun = bul(barkod);
-    if (urun == nullptr) return false;
+    if (urun == nullptr) throw UrunBulunamadi(barkod);
     // Önce geçmişe yaz: kayıt için bellek ayrılamazsa stok değişmemiş olur.
     gecmis_.ekle({barkod, fark});
-    if (!urun->stokDegistir(fark)) {
-        gecmis_.cikar();
-        return false;
-    }
-    return true;
+    if (urun->stokDegistir(fark)) return;
+
+    gecmis_.cikar();
+    if (fark < 0) throw YetersizStok(urun->ad(), urun->stok());
+    throw GecersizMiktar("Stok sınırı aşılıyor: " + urun->ad() + " için en çok " +
+                         std::to_string(Urun::enCokStok - urun->stok()) +
+                         " adet girilebilir.");
 }
 
 bool Depo::geriAl() {
@@ -70,16 +90,20 @@ bool Depo::geriAl() {
     return true;
 }
 
-bool Depo::siparisVer(const std::string& barkod, int miktar) {
-    if (bul(barkod) == nullptr || miktar <= 0 || miktar > Urun::enCokStok) return false;
+void Depo::siparisVer(const std::string& barkod, int miktar) {
+    miktariDenetle(miktar);
+    if (miktar > Urun::enCokStok) {
+        throw GecersizMiktar("En çok " + std::to_string(Urun::enCokStok) +
+                             " adet sipariş verilebilir.");
+    }
+    if (bul(barkod) == nullptr) throw UrunBulunamadi(barkod);
     siparisler_.ekle({barkod, miktar});
-    return true;
 }
 
 bool Depo::siparisTeslimAl() {
     if (siparisler_.bosMu()) return false;
     const Siparis& siparis = siparisler_.on();
-    if (!stokGiris(siparis.barkod, siparis.miktar)) return false;
+    stokGiris(siparis.barkod, siparis.miktar);  // fırlatırsa sipariş kuyrukta kalır
     siparisler_.cikar();
     return true;
 }
@@ -92,32 +116,56 @@ std::vector<const Urun*> Depo::urunler() const {
     return sonuc;
 }
 
-std::vector<const Urun*> Depo::kritikStok() const {
+std::vector<const Urun*> Depo::katalog() const {
+    struct Kayit {
+        std::vector<int> anahtar;  // her karşılaştırmada değil, ürün başına bir kez hesaplanır
+        const Urun* urun;
+    };
+    const auto adaGore = [](const Kayit& a, const Kayit& b) { return a.anahtar < b.anahtar; };
+    IkiliAramaAgaci<Kayit, decltype(adaGore)> agac(adaGore);
+    for (const auto& u : urunler_) agac.ekle({siraAnahtari(u->ad()), u.get()});
+
     std::vector<const Urun*> sonuc;
-    for (const auto& u : urunler_) {
-        if (u->stok() < u->kritikEsik()) sonuc.push_back(u.get());
-    }
+    agac.icSiraGez([&sonuc](const Kayit& k) { sonuc.push_back(k.urun); });
+    return sonuc;
+}
+
+std::vector<const Urun*> Depo::kritikStok() const {
+    return filtrele(urunler(), [](const Urun* u) { return u->stok() < u->kritikEsik(); });
+}
+
+std::vector<const Urun*> Depo::acilSiparisler() const {
+    const auto dahaAcil = [](const Urun* a, const Urun* b) {
+        const int eksikA = a->kritikEsik() - a->stok();
+        const int eksikB = b->kritikEsik() - b->stok();
+        return eksikA != eksikB ? eksikA > eksikB : a->barkod() < b->barkod();
+    };
+    Obek<const Urun*, decltype(dahaAcil)> obek(dahaAcil);
+    for (const Urun* u : kritikStok()) obek.ekle(u);
+
+    std::vector<const Urun*> sonuc;
+    for (; !obek.bosMu(); obek.cikar()) sonuc.push_back(obek.tepe());
     return sonuc;
 }
 
 std::vector<const Urun*> Depo::sktYaklasanlar(const Tarih& bugun, int gun) const {
-    std::vector<const Urun*> sonuc;
-    if (!bugun.gecerliMi()) return sonuc;
-    for (const auto& u : urunler_) {
+    if (!bugun.gecerliMi()) return {};
+    return filtrele(urunler(), [&bugun, gun](const Urun* u) {
         const auto skt = u->skt();
-        if (!skt || u->stok() == 0) continue;  // SKT'si olmayan tür ya da rafta yok
+        if (!skt || u->stok() == 0) return false;  // SKT'si olmayan tür ya da rafta yok
         const int kalan = gunFarki(bugun, *skt);
-        if (kalan >= 0 && kalan <= gun) sonuc.push_back(u.get());
-    }
+        return kalan >= 0 && kalan <= gun;
+    });
+}
+
+std::vector<const Urun*> Depo::degereGore() const {
+    auto sonuc = urunler();
+    sirala(sonuc, [](const Urun* a, const Urun* b) { return a->stokDegeri() > b->stokDegeri(); });
     return sonuc;
 }
 
 Para Depo::toplamDeger() const {
-    Para toplam;
-    for (const auto& u : urunler_) {
-        toplam += u->fiyat() * u->stok();
-    }
-    return toplam;
+    return topla(urunler(), Para(0), [](const Urun* u) { return u->stokDegeri(); });
 }
 
 }  // namespace depo

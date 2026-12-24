@@ -31,6 +31,7 @@ public:
     Para fiyat() const { return fiyat_; }
     int stok() const { return stok_; }
     int kritikEsik() const { return kritikEsik_; }
+    Para stokDegeri() const { return fiyat_ * stok_; }  // KDV hariç
 
 private:
     friend class Depo;  // stok yalnız Depo üzerinden değişir

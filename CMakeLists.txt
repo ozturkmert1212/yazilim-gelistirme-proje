@@ -5,6 +5,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(cekirdek
+  src/alfabe.cpp
   src/para.cpp
   src/tarih.cpp
   src/urun.cpp

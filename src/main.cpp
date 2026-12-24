@@ -1,6 +1,7 @@
 #include "depo.hpp"
 #include "elektronik_urun.hpp"
 #include "gida_urunu.hpp"
+#include "hatalar.hpp"
 #include "temizlik_urunu.hpp"
 
 #include <iostream>
@@ -78,11 +79,12 @@ Para fiyatOku(const std::string& soru) {
     }
 }
 
-// Barkod sorar; ürün yoksa bildirip nullptr döner.
-const Urun* urunSor(const Depo& depo) {
-    const Urun* urun = depo.bul(metinOku("Barkod: "));
-    if (urun == nullptr) std::cout << "Bu barkodla kayıtlı ürün yok.\n";
-    return urun;
+// Barkod sorar; ürün yoksa miktar sorulmadan UrunBulunamadi fırlatır.
+const Urun& urunSor(const Depo& depo) {
+    const std::string barkod = metinOku("Barkod: ");
+    const Urun* urun = depo.bul(barkod);
+    if (urun == nullptr) throw UrunBulunamadi(barkod);
+    return *urun;
 }
 
 // --- Menü seçenekleri ---
@@ -121,27 +123,15 @@ void listele(const Depo& depo, const Tarih& bugun) {
 }
 
 void stokGiris(Depo& depo) {
-    const Urun* urun = urunSor(depo);
-    if (urun == nullptr) return;
-    const int miktar = sayiOku("Miktar: ", 1, Urun::enCokStok);
-    if (depo.stokGiris(urun->barkod(), miktar)) {
-        std::cout << urun->ad() << " yeni stok: " << urun->stok() << '\n';
-    } else {
-        std::cout << "Stok sınırı aşılıyor: " << urun->ad() << " için en çok "
-                  << Urun::enCokStok - urun->stok() << " adet girilebilir.\n";
-    }
+    const Urun& urun = urunSor(depo);
+    depo.stokGiris(urun.barkod(), sayiOku("Miktar: ", 1, Urun::enCokStok));
+    std::cout << urun.ad() << " yeni stok: " << urun.stok() << '\n';
 }
 
 void stokCikis(Depo& depo) {
-    const Urun* urun = urunSor(depo);
-    if (urun == nullptr) return;
-    const int miktar = sayiOku("Miktar: ", 1, Urun::enCokStok);
-    if (depo.stokCikis(urun->barkod(), miktar)) {
-        std::cout << urun->ad() << " yeni stok: " << urun->stok() << '\n';
-    } else {
-        std::cout << "Yetersiz stok: " << urun->ad() << " için en çok " << urun->stok()
-                  << " adet çıkılabilir.\n";
-    }
+    const Urun& urun = urunSor(depo);
+    depo.stokCikis(urun.barkod(), sayiOku("Miktar: ", 1, Urun::enCokStok));
+    std::cout << urun.ad() << " yeni stok: " << urun.stok() << '\n';
 }
 
 void hareketYaz(const Depo& depo, const StokHareketi& h) {
@@ -165,15 +155,10 @@ void geriAl(Depo& depo) {
 }
 
 void siparisVer(Depo& depo) {
-    const Urun* urun = urunSor(depo);
-    if (urun == nullptr) return;
-    const int miktar = sayiOku("Miktar: ", 1, Urun::enCokStok);
-    if (depo.siparisVer(urun->barkod(), miktar)) {
-        std::cout << "Sipariş verildi. Bekleyen sipariş: " << depo.bekleyenSiparisler().boyut()
-                  << '\n';
-    } else {
-        std::cout << "Sipariş verilemedi.\n";
-    }
+    const Urun& urun = urunSor(depo);
+    depo.siparisVer(urun.barkod(), sayiOku("Miktar: ", 1, Urun::enCokStok));
+    std::cout << "Sipariş verildi. Bekleyen sipariş: " << depo.bekleyenSiparisler().boyut()
+              << '\n';
 }
 
 void siparisTeslimAl(Depo& depo) {
@@ -182,13 +167,10 @@ void siparisTeslimAl(Depo& depo) {
         return;
     }
     const Siparis siparis = depo.bekleyenSiparisler().on();  // kopya: teslim kaydı siler
+    depo.siparisTeslimAl();
     const Urun* urun = depo.bul(siparis.barkod);
-    if (depo.siparisTeslimAl()) {
-        std::cout << "Teslim alındı: " << urun->ad() << " +" << siparis.miktar << " (stok "
-                  << urun->stok() << ")\n";
-    } else {
-        std::cout << "Teslim alınamadı: " << urun->ad() << " stok sınırı aşılıyor.\n";
-    }
+    std::cout << "Teslim alındı: " << urun->ad() << " +" << siparis.miktar << " (stok "
+              << urun->stok() << ")\n";
 }
 
 void raporlar(const Depo& depo, const Tarih& bugun) {
@@ -201,6 +183,15 @@ void raporlar(const Depo& depo, const Tarih& bugun) {
         ayrac = ", ";
     }
 
+    if (!kritik.empty()) {
+        std::cout << "\nAcil sipariş önceliği :";
+        ayrac = " ";
+        for (const Urun* u : depo.acilSiparisler()) {
+            std::cout << ayrac << u->ad() << " (" << u->kritikEsik() - u->stok() << " eksik)";
+            ayrac = ", ";
+        }
+    }
+
     std::cout << "\nSKT'ye 7 gün kalanlar :";
     const auto yaklasan = depo.sktYaklasanlar(bugun, 7);
     if (yaklasan.empty()) std::cout << " yok";
@@ -211,6 +202,16 @@ void raporlar(const Depo& depo, const Tarih& bugun) {
     }
 
     std::cout << "\nToplam envanter değeri: " << depo.toplamDeger() << '\n';
+
+    std::cout << "Stok değerine göre (en yüksek üstte):\n";
+    const auto degerli = depo.degereGore();
+    if (degerli.empty()) std::cout << "  yok\n";
+    for (const Urun* u : degerli) std::cout << "  " << u->ad() << ": " << u->stokDegeri() << '\n';
+
+    std::cout << "Alfabetik katalog:\n";
+    const auto katalog = depo.katalog();
+    if (katalog.empty()) std::cout << "  yok\n";
+    for (const Urun* u : katalog) std::cout << "  " << u->ad() << " (" << u->barkod() << ")\n";
 
     std::cout << "Hareket geçmişi (en yeni üstte):\n";
     if (depo.gecmis().bosMu()) std::cout << "  yok\n";
@@ -241,22 +242,26 @@ void calistir() {
         const int secim = sayiOku("Seçiminiz: ", std::numeric_limits<int>::min(),
                                   std::numeric_limits<int>::max());
         const Tarih bugun = bugununTarihi();  // program gece yarısını geçerse güncel kalsın
-        switch (secim) {
-            case 1: urunEkle(depo); break;
-            case 2: listele(depo, bugun); break;
-            case 3: stokGiris(depo); break;
-            case 4: stokCikis(depo); break;
-            case 5: geriAl(depo); break;
-            case 6: siparisVer(depo); break;
-            case 7: siparisTeslimAl(depo); break;
-            case 8: raporlar(depo, bugun); break;
-            case 9:
-                std::cout << depo.ornekVeriEkle(bugun) << " örnek ürün eklendi.\n";
-                break;
-            case 0: return;
-            default:
-                std::cout << "Böyle bir seçenek yok.\n";
-                menuYaz(bugun);
+        try {
+            switch (secim) {
+                case 1: urunEkle(depo); break;
+                case 2: listele(depo, bugun); break;
+                case 3: stokGiris(depo); break;
+                case 4: stokCikis(depo); break;
+                case 5: geriAl(depo); break;
+                case 6: siparisVer(depo); break;
+                case 7: siparisTeslimAl(depo); break;
+                case 8: raporlar(depo, bugun); break;
+                case 9:
+                    std::cout << depo.ornekVeriEkle(bugun) << " örnek ürün eklendi.\n";
+                    break;
+                case 0: return;
+                default:
+                    std::cout << "Böyle bir seçenek yok.\n";
+                    menuYaz(bugun);
+            }
+        } catch (const DepoHatasi& hata) {
+            std::cout << hata.what() << '\n';
         }
     }
 }
