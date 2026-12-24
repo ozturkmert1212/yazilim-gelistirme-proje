@@ -3,6 +3,7 @@
 #include "depo.hpp"
 #include "elektronik_urun.hpp"
 #include "gida_urunu.hpp"
+#include "kuyruk.hpp"
 #include "para.hpp"
 #include "tarih.hpp"
 #include "temizlik_urunu.hpp"
@@ -20,6 +21,7 @@
 using depo::Depo;
 using depo::ElektronikUrun;
 using depo::GidaUrunu;
+using depo::Kuyruk;
 using depo::Para;
 using depo::Tarih;
 using depo::TemizlikUrunu;
@@ -345,6 +347,100 @@ void testGecmisVeGeriAl() {
     assert(depo.gecmis().tepe().miktar == -1 && depo.gecmis().boyut() == 1);
 }
 
+void testKuyruk() {
+    static_assert(!std::is_copy_constructible_v<Kuyruk<int>>);
+
+    Kuyruk<int> k;
+    assert(k.bosMu() && k.boyut() == 0);
+    assert(!(k.begin() != k.end()));
+    k.cikar();  // boşken zararsız
+    assert(k.boyut() == 0);
+
+    k.ekle(1);
+    assert(k.on() == 1 && k.boyut() == 1);
+    k.ekle(2);
+    k.ekle(3);
+
+    // const kuyruk, önden arkaya gezilir ve bozulmaz
+    const Kuyruk<int>& okunur = k;
+    std::vector<int> gezilen;
+    for (const auto& deger : okunur) gezilen.push_back(deger);
+    assert((gezilen == std::vector<int>{1, 2, 3}));
+    assert(k.boyut() == 3);
+
+    k.cikar();
+    assert(k.on() == 2 && k.boyut() == 2);
+    k.cikar();
+    k.cikar();
+    assert(k.bosMu());
+
+    // Boşaldıktan sonra yeniden kullanılabilir (son_ sarkmamalı)
+    k.ekle(4);
+    k.ekle(5);
+    assert(k.on() == 4 && k.boyut() == 2);
+    k.cikar();
+    assert(k.on() == 5);
+
+    // Kopyalanamayan tür de saklanabilir
+    Kuyruk<std::unique_ptr<int>> isaretciler;
+    isaretciler.ekle(std::make_unique<int>(7));
+    assert(*isaretciler.on() == 7);
+
+    // Uzun zincirin yıkımı çağrı yığınını taşırmaz
+    Kuyruk<int> uzun;
+    for (int i = 0; i < 500'000; ++i) uzun.ekle(i);
+    assert(uzun.boyut() == 500'000);
+}
+
+void testSiparisler() {
+    Depo depo;
+    assert(!depo.siparisTeslimAl());
+    depo.ekle(std::make_unique<TemizlikUrunu>("1", "Sabun", Para(2000), 10, 5));
+    depo.ekle(std::make_unique<TemizlikUrunu>("2", "Deterjan", Para(7400), 20, 5));
+
+    // Reddedilen siparişler kuyruğa girmez
+    assert(!depo.siparisVer("yok", 1));
+    assert(!depo.siparisVer("1", 0));
+    assert(!depo.siparisVer("1", -1));
+    assert(!depo.siparisVer("1", Urun::enCokStok + 1));
+    assert(depo.bekleyenSiparisler().bosMu());
+
+    // Sipariş vermek stoğu ve geçmişi değiştirmez
+    assert(depo.siparisVer("1", 5));
+    assert(depo.siparisVer("2", 7));
+    assert(depo.siparisVer("1", 9));
+    assert(depo.bul("1")->stok() == 10);
+    assert(depo.gecmis().bosMu());
+
+    // İlk verilen ilk teslim alınır, kalanlar veriliş sırasıyla durur
+    assert(depo.siparisTeslimAl());
+    assert(depo.bul("1")->stok() == 15 && depo.bul("2")->stok() == 20);
+    std::vector<std::string> kalan;
+    for (const auto& s : depo.bekleyenSiparisler()) {
+        kalan.push_back(s.barkod + ":" + std::to_string(s.miktar));
+    }
+    assert((kalan == std::vector<std::string>{"2:7", "1:9"}));
+
+    // Teslimat geçmişe yazılır; geri alınınca stok düşer, sipariş kuyruğa dönmez
+    assert(depo.gecmis().tepe().miktar == 5);
+    assert(depo.geriAl());
+    assert(depo.bul("1")->stok() == 10);
+    assert(depo.bekleyenSiparisler().boyut() == 2);
+
+    assert(depo.siparisTeslimAl());
+    assert(depo.siparisTeslimAl());
+    assert(depo.bul("2")->stok() == 27 && depo.bul("1")->stok() == 19);
+    assert(!depo.siparisTeslimAl());
+
+    // Stok sınırı aşılacaksa sipariş bekler, yer açılınca teslim alınır
+    assert(depo.siparisVer("1", Urun::enCokStok));
+    assert(!depo.siparisTeslimAl());
+    assert(depo.bul("1")->stok() == 19 && depo.bekleyenSiparisler().boyut() == 1);
+    assert(depo.stokCikis("1", 19));
+    assert(depo.siparisTeslimAl());
+    assert(depo.bul("1")->stok() == Urun::enCokStok);
+}
+
 int main() {
     testPara();
     testTarih();
@@ -355,5 +451,7 @@ int main() {
     testDepoRaporlar();
     testYigin();
     testGecmisVeGeriAl();
+    testKuyruk();
+    testSiparisler();
     std::cout << "Tüm testler geçti\n";
 }

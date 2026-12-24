@@ -1,6 +1,8 @@
 #pragma once
 
+#include "kuyruk.hpp"
 #include "para.hpp"
+#include "siparis.hpp"
 #include "stok_hareketi.hpp"
 #include "tarih.hpp"
 #include "urun.hpp"
@@ -35,6 +37,13 @@ public:
     bool geriAl();
     const Yigin<StokHareketi>& gecmis() const { return gecmis_; }  // en yeniden en eskiye
 
+    // Kayıtlı bir ürün için sipariş bekletir; miktar 1..Urun::enCokStok olmalı.
+    bool siparisVer(const std::string& barkod, int miktar);
+    // Öndeki siparişi stoğa ekler; bu giriş geçmişe de yazılır. Bekleyen yoksa ya da
+    // stok sınırı aşılacaksa false döner, sipariş kuyrukta kalır.
+    bool siparisTeslimAl();
+    const Kuyruk<Siparis>& bekleyenSiparisler() const { return siparisler_; }
+
     std::vector<const Urun*> kritikStok() const;  // stoğu eşiğin altında olanlar
     // Stokta olup SKT'sine 0..gun gün kalanlar; tarihi geçmiş olanlar girmez.
     // bugun geçersiz bir tarihse liste boş döner.
@@ -46,6 +55,7 @@ private:
 
     std::vector<std::unique_ptr<Urun>> urunler_;
     Yigin<StokHareketi> gecmis_;
+    Kuyruk<Siparis> siparisler_;
 };
 
 }  // namespace depo

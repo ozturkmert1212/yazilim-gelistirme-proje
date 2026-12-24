@@ -55,6 +55,20 @@ bool Depo::geriAl() {
     return true;
 }
 
+bool Depo::siparisVer(const std::string& barkod, int miktar) {
+    if (bul(barkod) == nullptr || miktar <= 0 || miktar > Urun::enCokStok) return false;
+    siparisler_.ekle({barkod, miktar});
+    return true;
+}
+
+bool Depo::siparisTeslimAl() {
+    if (siparisler_.bosMu()) return false;
+    const Siparis& siparis = siparisler_.on();
+    if (!stokGiris(siparis.barkod, siparis.miktar)) return false;
+    siparisler_.cikar();
+    return true;
+}
+
 std::vector<const Urun*> Depo::kritikStok() const {
     std::vector<const Urun*> sonuc;
     for (const auto& u : urunler_) {
