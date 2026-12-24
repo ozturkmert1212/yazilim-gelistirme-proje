@@ -6,16 +6,27 @@
 
 namespace depo {
 
+namespace {
+
+std::chrono::year_month_day takvim(const Tarih& t) {
+    return {std::chrono::year(t.yil), std::chrono::month(static_cast<unsigned>(t.ay)),
+            std::chrono::day(static_cast<unsigned>(t.gun))};
+}
+
+}  // namespace
+
 bool Tarih::gecerliMi() const {
     // chrono tipleri dar aralıklıdır; dönüştürmeden önce sınırları denetle.
     if (yil < 1 || yil > 9999 || ay < 1 || ay > 12 || gun < 1 || gun > 31) {
         return false;
     }
     // ok() ayın gün sayısını ve artık yılı bilir.
-    return std::chrono::year_month_day(std::chrono::year(yil),
-                                       std::chrono::month(static_cast<unsigned>(ay)),
-                                       std::chrono::day(static_cast<unsigned>(gun)))
-        .ok();
+    return takvim(*this).ok();
+}
+
+int gunFarki(const Tarih& a, const Tarih& b) {
+    const auto fark = std::chrono::sys_days(takvim(b)) - std::chrono::sys_days(takvim(a));
+    return static_cast<int>(fark.count());
 }
 
 std::ostream& operator<<(std::ostream& os, const Tarih& t) {

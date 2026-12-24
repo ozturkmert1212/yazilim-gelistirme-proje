@@ -1,5 +1,6 @@
 #include "urun.hpp"
 
+#include <limits>
 #include <utility>
 
 namespace depo {
@@ -12,5 +13,17 @@ Urun::Urun(std::string barkod, std::string ad, Para fiyat, int stok, int kritikE
       kritikEsik_(kritikEsik) {}
 
 bool Urun::satilabilirMi(const Tarih&) const { return stok_ > 0; }
+
+bool Urun::gecerliMi() const {
+    return !barkod_.empty() && !ad_.empty() && fiyat_ >= Para(0) && stok_ >= 0 &&
+           kritikEsik_ >= 0;
+}
+
+bool Urun::stokDegistir(int fark) {
+    const long long yeni = static_cast<long long>(stok_) + fark;  // int taşmasını önler
+    if (yeni < 0 || yeni > std::numeric_limits<int>::max()) return false;
+    stok_ = static_cast<int>(yeni);
+    return true;
+}
 
 }  // namespace depo

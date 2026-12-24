@@ -1,0 +1,40 @@
+#pragma once
+
+#include "para.hpp"
+#include "tarih.hpp"
+#include "urun.hpp"
+
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace depo {
+
+// Ürünlerin tek sahibi. Dışarı verilen Urun* yalnız gözlemcidir, silinmez.
+class Depo {
+public:
+    Depo() = default;
+    Depo(const Depo&) = delete;  // bir deponun kopyası olmaz
+    Depo& operator=(const Depo&) = delete;
+
+    // Geçersiz ürünü ve kayıtlı barkodu reddeder.
+    bool ekle(std::unique_ptr<Urun> urun);
+
+    // Bulamazsa nullptr döner.
+    Urun* bul(const std::string& barkod);
+    const Urun* bul(const std::string& barkod) const;
+
+    // Ürün yoksa, miktar pozitif değilse ya da stok yetmiyorsa false döner; stok değişmez.
+    bool stokGiris(const std::string& barkod, int miktar);
+    bool stokCikis(const std::string& barkod, int miktar);
+
+    std::vector<const Urun*> kritikStok() const;  // stoğu eşiğin altında olanlar
+    // SKT'sine 0..gun gün kalanlar; tarihi geçmiş olanlar girmez.
+    std::vector<const Urun*> sktYaklasanlar(const Tarih& bugun, int gun) const;
+    Para toplamDeger() const;  // KDV hariç
+
+private:
+    std::vector<std::unique_ptr<Urun>> urunler_;
+};
+
+}  // namespace depo

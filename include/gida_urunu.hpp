@@ -12,8 +12,8 @@ public:
     std::string kategori() const override;
     int kdvYuzde() const override;
     bool satilabilirMi(const Tarih& bugun) const override;
-
-    const Tarih& skt() const { return skt_; }
+    std::optional<Tarih> skt() const override { return skt_; }
+    bool gecerliMi() const override;
 
 private:
     Tarih skt_;  // son kullanma tarihi

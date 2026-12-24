@@ -21,4 +21,7 @@ std::ostream& operator<<(std::ostream& os, const Tarih& t);  // 2026-11-23
 // "2026 11 23" biçimini okur. Geçersiz tarihte akış hata durumuna geçer, t değişmez.
 std::istream& operator>>(std::istream& is, Tarih& t);
 
+// a'dan b'ye kaç gün var? b daha önceyse negatif. İkisi de geçerli tarih olmalı.
+int gunFarki(const Tarih& a, const Tarih& b);
+
 }  // namespace depo

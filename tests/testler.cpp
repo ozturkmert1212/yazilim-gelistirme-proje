@@ -1,3 +1,4 @@
+#include "depo.hpp"
 #include "elektronik_urun.hpp"
 #include "gida_urunu.hpp"
 #include "para.hpp"
@@ -6,12 +7,14 @@
 
 #include <cassert>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <sstream>
 #include <string>
 #include <type_traits>
 #include <vector>
 
+using depo::Depo;
 using depo::ElektronikUrun;
 using depo::GidaUrunu;
 using depo::Para;
@@ -71,6 +74,12 @@ void testTarih() {
     assert(!(Tarih{2026, 13, 1}.gecerliMi()));
     assert(!(Tarih{2026, 0, 1}.gecerliMi()));
     assert(!(Tarih{2026, 1, 257}.gecerliMi()));
+
+    // Gün farkı: ay, yıl ve artık gün geçişleri
+    assert(gunFarki(Tarih{2026, 11, 23}, Tarih{2026, 11, 26}) == 3);
+    assert(gunFarki(Tarih{2026, 11, 26}, Tarih{2026, 11, 23}) == -3);
+    assert(gunFarki(Tarih{2026, 12, 31}, Tarih{2027, 1, 1}) == 1);
+    assert(gunFarki(Tarih{2028, 2, 28}, Tarih{2028, 3, 1}) == 2);
 
     // Okuma
     Tarih t;
@@ -134,9 +143,99 @@ void testUrun() {
     assert(!TemizlikUrunu("5", "Sabun", Para(2000), 0, 5).satilabilirMi(bugun));
 }
 
+void testDepoEkleVeBul() {
+    static_assert(!std::is_copy_constructible_v<Depo>);
+    static_assert(!std::is_copy_assignable_v<Depo>);
+
+    Depo depo;
+    assert(depo.bul("1") == nullptr);
+    assert(depo.toplamDeger() == Para(0));
+
+    assert(depo.ekle(std::make_unique<TemizlikUrunu>("1", "Sabun", Para(2000), 0, 0)));
+    assert(depo.bul("1")->ad() == "Sabun");
+    const Depo& okunur = depo;
+    static_assert(std::is_same_v<decltype(okunur.bul("1")), const Urun*>);
+    assert(okunur.bul("1") == depo.bul("1"));
+    assert(okunur.bul("yok") == nullptr);
+
+    // Reddedilenler: boş işaretçi, kayıtlı barkod, anlamsız alanlar
+    assert(!depo.ekle(nullptr));
+    assert(!depo.ekle(std::make_unique<TemizlikUrunu>("1", "Başka", Para(1), 1, 1)));
+    assert(depo.bul("1")->ad() == "Sabun");
+    assert(!depo.ekle(std::make_unique<TemizlikUrunu>("", "Sabun", Para(1), 1, 1)));
+    assert(!depo.ekle(std::make_unique<TemizlikUrunu>("2", "", Para(1), 1, 1)));
+    assert(!depo.ekle(std::make_unique<TemizlikUrunu>("2", "Sabun", Para(-1), 1, 1)));
+    assert(!depo.ekle(std::make_unique<TemizlikUrunu>("2", "Sabun", Para(1), -1, 1)));
+    assert(!depo.ekle(std::make_unique<TemizlikUrunu>("2", "Sabun", Para(1), 1, -1)));
+    assert(!depo.ekle(std::make_unique<ElektronikUrun>("2", "Pil", Para(1), 1, 1, -1)));
+    assert(!depo.ekle(
+        std::make_unique<GidaUrunu>("2", "Süt", Para(1), 1, 1, Tarih{2026, 2, 30})));
+    assert(depo.bul("2") == nullptr);
+}
+
+void testDepoStok() {
+    Depo depo;
+    depo.ekle(std::make_unique<TemizlikUrunu>("1", "Sabun", Para(2000), 12, 5));
+    const Urun* sabun = depo.bul("1");
+
+    assert(depo.stokGiris("1", 3));
+    assert(sabun->stok() == 15);
+    assert(!depo.stokCikis("1", 16));  // yetersiz
+    assert(sabun->stok() == 15);
+    assert(depo.stokCikis("1", 15));  // tam stok kadar
+    assert(sabun->stok() == 0);
+    assert(!depo.stokCikis("1", 1));
+
+    assert(!depo.stokGiris("1", 0));
+    assert(!depo.stokGiris("1", -5));
+    assert(!depo.stokCikis("1", -5));
+    assert(!depo.stokGiris("yok", 1));
+    assert(!depo.stokCikis("yok", 1));
+    assert(sabun->stok() == 0);
+
+    // int sınırını aşan giriş reddedilir
+    assert(depo.stokGiris("1", std::numeric_limits<int>::max()));
+    assert(!depo.stokGiris("1", 1));
+    assert(sabun->stok() == std::numeric_limits<int>::max());
+}
+
+void testDepoRaporlar() {
+    const Tarih bugun{2026, 11, 23};
+    Depo depo;
+    assert(depo.kritikStok().empty());
+    assert(depo.sktYaklasanlar(bugun, 7).empty());
+
+    // Ödevdeki örnek oturumun ürünleri: 390,00 + 269,70 + 1480,00
+    depo.ekle(std::make_unique<GidaUrunu>("8690001", "Süt 1 L", Para(3250), 12, 5,
+                                          Tarih{2026, 11, 26}));
+    depo.ekle(
+        std::make_unique<ElektronikUrun>("8690042", "AA Pil (4'lü)", Para(8990), 3, 5, 24));
+    depo.ekle(std::make_unique<TemizlikUrunu>("8690077", "Bulaşık Det.", Para(7400), 20, 5));
+    assert(depo.toplamDeger() == Para(213970));
+
+    auto kritik = depo.kritikStok();
+    assert(kritik.size() == 1 && kritik[0]->barkod() == "8690042");
+    depo.stokGiris("8690042", 2);  // eşiğe eşit: artık kritik değil
+    assert(depo.kritikStok().empty());
+
+    // 7 günlük pencerenin sınırları: dün, bugün, 7. gün, 8. gün
+    depo.ekle(std::make_unique<GidaUrunu>("dun", "A", Para(1), 1, 0, Tarih{2026, 11, 22}));
+    depo.ekle(std::make_unique<GidaUrunu>("bugun", "B", Para(1), 1, 0, bugun));
+    depo.ekle(std::make_unique<GidaUrunu>("yedi", "C", Para(1), 1, 0, Tarih{2026, 11, 30}));
+    depo.ekle(std::make_unique<GidaUrunu>("sekiz", "D", Para(1), 1, 0, Tarih{2026, 12, 1}));
+    auto yaklasan = depo.sktYaklasanlar(bugun, 7);
+    assert(yaklasan.size() == 3);
+    assert(yaklasan[0]->barkod() == "8690001");
+    assert(yaklasan[1]->barkod() == "bugun");
+    assert(yaklasan[2]->barkod() == "yedi");
+}
+
 int main() {
     testPara();
     testTarih();
     testUrun();
+    testDepoEkleVeBul();
+    testDepoStok();
+    testDepoRaporlar();
     std::cout << "Tüm testler geçti\n";
 }

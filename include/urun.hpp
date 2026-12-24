@@ -3,6 +3,7 @@
 #include "para.hpp"
 #include "tarih.hpp"
 
+#include <optional>
 #include <string>
 
 namespace depo {
@@ -16,12 +17,17 @@ public:
     virtual std::string kategori() const = 0;
     virtual int kdvYuzde() const = 0;
     virtual bool satilabilirMi(const Tarih& bugun) const;  // taban kural: stokta var mı?
+    virtual std::optional<Tarih> skt() const { return std::nullopt; }  // yalnız SKT'li türler
+    virtual bool gecerliMi() const;  // alanlar anlamlı mı? (ad dolu, stok negatif değil...)
 
     const std::string& barkod() const { return barkod_; }
     const std::string& ad() const { return ad_; }
     Para fiyat() const { return fiyat_; }
     int stok() const { return stok_; }
     int kritikEsik() const { return kritikEsik_; }
+
+    // Stoğu fark kadar değiştirir; sonuç negatif olacak ya da int'e sığmayacaksa reddeder.
+    bool stokDegistir(int fark);
 
 private:
     std::string barkod_;
