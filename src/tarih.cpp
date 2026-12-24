@@ -13,6 +13,12 @@ std::chrono::year_month_day takvim(const Tarih& t) {
             std::chrono::day(static_cast<unsigned>(t.gun))};
 }
 
+Tarih tariheCevir(std::chrono::sys_days gun) {
+    const std::chrono::year_month_day ymd(gun);
+    return {static_cast<int>(ymd.year()), static_cast<int>(static_cast<unsigned>(ymd.month())),
+            static_cast<int>(static_cast<unsigned>(ymd.day()))};
+}
+
 }  // namespace
 
 bool Tarih::gecerliMi() const {
@@ -27,6 +33,16 @@ bool Tarih::gecerliMi() const {
 int gunFarki(const Tarih& a, const Tarih& b) {
     const auto fark = std::chrono::sys_days(takvim(b)) - std::chrono::sys_days(takvim(a));
     return static_cast<int>(fark.count());
+}
+
+Tarih gunEkle(const Tarih& t, int gun) {
+    return tariheCevir(std::chrono::sys_days(takvim(t)) + std::chrono::days(gun));
+}
+
+Tarih bugununTarihi() {
+    // shortcut: saat dilimi sabit UTC+3, Türkiye dışında kullanılacaksa değiştir.
+    const auto simdi = std::chrono::system_clock::now() + std::chrono::hours(3);
+    return tariheCevir(std::chrono::floor<std::chrono::days>(simdi));
 }
 
 std::ostream& operator<<(std::ostream& os, const Tarih& t) {

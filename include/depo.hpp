@@ -24,6 +24,10 @@ public:
     // Geçersiz ürünü ve kayıtlı barkodu reddeder.
     bool ekle(std::unique_ptr<Urun> urun);
 
+    // Üç örnek ürün ekler ve eklenen sayısını döner; barkodu zaten kayıtlı olanı atlar.
+    // Sütün SKT'si bugun'e göre ayarlanır ki örnek her gün aynı raporu versin.
+    int ornekVeriEkle(const Tarih& bugun);
+
     // Bulamazsa nullptr döner.
     Urun* bul(const std::string& barkod);
     const Urun* bul(const std::string& barkod) const;
@@ -44,6 +48,7 @@ public:
     bool siparisTeslimAl();
     const Kuyruk<Siparis>& bekleyenSiparisler() const { return siparisler_; }
 
+    std::vector<const Urun*> urunler() const;     // ekleme sırasıyla
     std::vector<const Urun*> kritikStok() const;  // stoğu eşiğin altında olanlar
     // Stokta olup SKT'sine 0..gun gün kalanlar; tarihi geçmiş olanlar girmez.
     // bugun geçersiz bir tarihse liste boş döner.

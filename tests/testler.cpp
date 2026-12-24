@@ -87,6 +87,13 @@ void testTarih() {
     assert(gunFarki(Tarih{2026, 12, 31}, Tarih{2027, 1, 1}) == 1);
     assert(gunFarki(Tarih{2028, 2, 28}, Tarih{2028, 3, 1}) == 2);
 
+    // Gün ekleme ve sistem tarihi
+    assert((gunEkle(Tarih{2026, 11, 23}, 3) == Tarih{2026, 11, 26}));
+    assert((gunEkle(Tarih{2026, 12, 30}, 3) == Tarih{2027, 1, 2}));
+    assert((gunEkle(Tarih{2028, 2, 28}, 1) == Tarih{2028, 2, 29}));
+    assert(depo::bugununTarihi().gecerliMi());
+    assert((depo::bugununTarihi() > Tarih{2026, 1, 1}));
+
     // Okuma
     Tarih t;
     std::istringstream dogru("2026 11 23");
@@ -441,6 +448,48 @@ void testSiparisler() {
     assert(depo.bul("1")->stok() == Urun::enCokStok);
 }
 
+void testParaOku() {
+    using depo::paraOku;
+    assert(paraOku("12") == Para(1200));
+    assert(paraOku("12,5") == Para(1250));
+    assert(paraOku("12,05") == Para(1205));
+    assert(paraOku("32.50") == Para(3250));
+    assert(paraOku("0") == Para(0));
+    for (const char* hatali : {"", ",", "12,", ",50", "abc", "12a", "12,5a", "-5", "1.250", "1.250,00",
+                               "12,345", "1 2", "9999999999999999"}) {
+        assert(!paraOku(hatali));
+    }
+}
+
+void testOrnekVeriVeListe() {
+    const Tarih bugun{2026, 11, 23};
+    Depo depo;
+    assert(depo.urunler().empty());
+    assert(depo.ornekVeriEkle(bugun) == 3);
+    assert(depo.ornekVeriEkle(bugun) == 0);  // ikinci kez çoğaltmaz
+
+    const auto urunler = depo.urunler();
+    assert(urunler.size() == 3);
+    assert(metin(*urunler[0]) ==
+           "[Gıda]       8690001       Süt 1 L                  32,50 TL  stok   12  KDV %10"
+           " (SKT 2026-11-26)");
+    assert(metin(*urunler[1]) ==
+           "[Elektronik] 8690042       AA Pil (4'lü)            89,90 TL  stok    3  KDV %20"
+           " (garanti 24 ay)");
+    assert(metin(*urunler[2]) ==
+           "[Temizlik]   8690077       Bulaşık Det.             74,00 TL  stok   20  KDV %20");
+
+    // Sütunu dolduran barkod ve ad yanındakine yapışmaz
+    assert(metin(TemizlikUrunu("12345678901234", "Yirmi harflik ürün a", Para(100'000'000), 1,
+                               0)) ==
+           "[Temizlik]   12345678901234 Yirmi harflik ürün a 1000000,00 TL  stok    1  KDV %20");
+
+    // Ödevdeki örnek oturumun raporları
+    assert(depo.toplamDeger() == Para(213970));
+    assert(depo.kritikStok().size() == 1 && depo.kritikStok()[0] == urunler[1]);
+    assert(depo.sktYaklasanlar(bugun, 7).size() == 1);
+}
+
 int main() {
     testPara();
     testTarih();
@@ -453,5 +502,7 @@ int main() {
     testGecmisVeGeriAl();
     testKuyruk();
     testSiparisler();
+    testParaOku();
+    testOrnekVeriVeListe();
     std::cout << "Tüm testler geçti\n";
 }

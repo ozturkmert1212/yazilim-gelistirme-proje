@@ -13,6 +13,7 @@ public:
     int kdvYuzde() const override;
     bool satilabilirMi(const Tarih& bugun) const override;
     std::optional<Tarih> skt() const override { return skt_; }
+    std::string detay() const override;
     bool gecerliMi() const override;
 
 private:
