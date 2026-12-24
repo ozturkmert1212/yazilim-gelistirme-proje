@@ -6,6 +6,7 @@
 #include "para.hpp"
 #include "tarih.hpp"
 #include "temizlik_urunu.hpp"
+#include "yigin.hpp"
 
 #include <cassert>
 #include <iostream>
@@ -23,6 +24,7 @@ using depo::Para;
 using depo::Tarih;
 using depo::TemizlikUrunu;
 using depo::Urun;
+using depo::Yigin;
 
 template <typename T>
 std::string metin(const T& deger) {
@@ -263,6 +265,86 @@ void testDepoRaporlar() {
     assert(depo.sktYaklasanlar(Tarih{2026, 13, 1}, 7).empty());
 }
 
+void testYigin() {
+    static_assert(!std::is_copy_constructible_v<Yigin<int>>);
+
+    Yigin<int> y;
+    assert(y.bosMu() && y.boyut() == 0);
+    assert(!(y.begin() != y.end()));
+    y.cikar();  // boşken zararsız
+    assert(y.boyut() == 0);
+
+    y.ekle(1);
+    assert(y.tepe() == 1 && y.boyut() == 1);
+    y.ekle(2);
+    y.ekle(3);
+
+    // const yığın, tepeden dibe gezilir ve bozulmaz
+    const Yigin<int>& okunur = y;
+    std::vector<int> gezilen;
+    for (const auto& deger : okunur) gezilen.push_back(deger);
+    assert((gezilen == std::vector<int>{3, 2, 1}));
+    assert(y.boyut() == 3);
+
+    y.cikar();
+    assert(y.tepe() == 2 && y.boyut() == 2);
+    y.cikar();
+    y.cikar();
+    assert(y.bosMu());
+    y.ekle(4);  // boşaldıktan sonra yeniden kullanılabilir
+    assert(y.tepe() == 4 && y.boyut() == 1);
+
+    // Kopyalanamayan tür de saklanabilir
+    Yigin<std::unique_ptr<int>> isaretciler;
+    isaretciler.ekle(std::make_unique<int>(7));
+    assert(*isaretciler.tepe() == 7);
+
+    // Uzun zincirin yıkımı çağrı yığınını taşırmaz
+    Yigin<int> uzun;
+    for (int i = 0; i < 500'000; ++i) uzun.ekle(i);
+    assert(uzun.boyut() == 500'000);
+}
+
+void testGecmisVeGeriAl() {
+    Depo depo;
+    assert(!depo.geriAl());
+    depo.ekle(std::make_unique<TemizlikUrunu>("1", "Sabun", Para(2000), 10, 5));
+    depo.ekle(std::make_unique<TemizlikUrunu>("2", "Deterjan", Para(7400), 20, 5));
+    assert(depo.gecmis().bosMu());  // ürün eklemek hareket sayılmaz
+    assert(!depo.geriAl());
+
+    assert(depo.stokGiris("1", 5));
+    assert(depo.stokCikis("2", 8));
+    assert(depo.stokCikis("1", 15));
+
+    // Reddedilen işlemler geçmişe yazılmaz
+    assert(!depo.stokCikis("1", 1));
+    assert(!depo.stokGiris("1", Urun::enCokStok + 1));
+    assert(!depo.stokGiris("yok", 1));
+    assert(!depo.stokGiris("1", 0));
+    assert(depo.gecmis().boyut() == 3);
+
+    // En yeniden en eskiye
+    std::vector<std::string> kayitlar;
+    for (const auto& h : depo.gecmis()) {
+        kayitlar.push_back(h.barkod + ":" + std::to_string(h.miktar));
+    }
+    assert((kayitlar == std::vector<std::string>{"1:-15", "2:-8", "1:5"}));
+
+    // Art arda geri alma başlangıç stoklarına döndürür
+    assert(depo.geriAl());
+    assert(depo.bul("1")->stok() == 15 && depo.gecmis().boyut() == 2);
+    assert(depo.geriAl());
+    assert(depo.bul("2")->stok() == 20);
+    assert(depo.geriAl());
+    assert(depo.bul("1")->stok() == 10);
+    assert(!depo.geriAl());
+
+    // Geri almadan sonra yeni hareket
+    assert(depo.stokCikis("1", 1));
+    assert(depo.gecmis().tepe().miktar == -1 && depo.gecmis().boyut() == 1);
+}
+
 int main() {
     testPara();
     testTarih();
@@ -271,5 +353,7 @@ int main() {
     testDepoStok();
     testDepoUstSinirlar();
     testDepoRaporlar();
+    testYigin();
+    testGecmisVeGeriAl();
     std::cout << "Tüm testler geçti\n";
 }

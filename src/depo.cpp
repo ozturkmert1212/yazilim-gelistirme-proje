@@ -27,13 +27,32 @@ const Urun* Depo::bul(const std::string& barkod) const {
 }
 
 bool Depo::stokGiris(const std::string& barkod, int miktar) {
-    Urun* urun = bul(barkod);
-    return urun != nullptr && miktar > 0 && urun->stokDegistir(miktar);
+    return miktar > 0 && hareketUygula(barkod, miktar);
 }
 
 bool Depo::stokCikis(const std::string& barkod, int miktar) {
+    return miktar > 0 && hareketUygula(barkod, -miktar);
+}
+
+bool Depo::hareketUygula(const std::string& barkod, int fark) {
     Urun* urun = bul(barkod);
-    return urun != nullptr && miktar > 0 && urun->stokDegistir(-miktar);
+    if (urun == nullptr) return false;
+    // Önce geçmişe yaz: kayıt için bellek ayrılamazsa stok değişmemiş olur.
+    gecmis_.ekle({barkod, fark});
+    if (!urun->stokDegistir(fark)) {
+        gecmis_.cikar();
+        return false;
+    }
+    return true;
+}
+
+bool Depo::geriAl() {
+    if (gecmis_.bosMu()) return false;
+    const StokHareketi& son = gecmis_.tepe();
+    Urun* urun = bul(son.barkod);
+    if (urun == nullptr || !urun->stokDegistir(-son.miktar)) return false;
+    gecmis_.cikar();
+    return true;
 }
 
 std::vector<const Urun*> Depo::kritikStok() const {
