@@ -104,7 +104,7 @@ const_iterator end() const { return const_iterator(nullptr); }</pre>
 <tr><td>g++ 16, varsayılan</td><td>0</td><td>geçti</td></tr>
 <tr><td>g++ 16, Release</td><td>0</td><td>geçti</td></tr>
 </table>
-<p>Ürün hiyerarşisinden başlayarak her özellik ayrı bir dalda geliştirildi ve pull request ile birleştirildi. İncelemelerde bulunan hatalar testleriyle birlikte düzeltildi: toplam değerin taşabilmesi, stokta olmayan ürünün SKT raporuna girmesi, listede uzun barkodun ada yapışması ve “Kâğıt” gibi şapkalı harflerin yanlış sıralanması bunlardan birkaçıdır.</p>
+<p>Ürün hiyerarşisinden başlayarak zorunlu parçaların her biri ayrı bir dalda geliştirildi ve pull request ile birleştirildi; beş ek puan maddesi tek pull request’te, ayrı commit’ler hâlindedir. İncelemelerde bulunan hatalar testleriyle birlikte düzeltildi: toplam değerin taşabilmesi, stokta olmayan ürünün SKT raporuna girmesi, listede uzun barkodun ada yapışması ve “Kâğıt” gibi şapkalı harflerin yanlış sıralanması bunlardan birkaçıdır.</p>
 
 <h2>5. Bilinen eksikler</h2>
 <ul>
@@ -122,7 +122,7 @@ const_iterator end() const { return const_iterator(nullptr); }</pre>
 
 <h2>7. Kaynaklar ve YZ kullanımı</h2>
 <p>Temel kaynak, dersin “Dönem Projeleri” belgesindeki gereksinimler ve yol haritasıdır. Başka bir kaynaktan kod kopyalanmadı.</p>
-<p>Projede yapay zekâ yoğun biçimde kullanıldı. Kodun, testlerin ve bu raporun ilk hâlini, adım adım verdiğim isteklerle Claude (Claude Code) yazdı. <code>Para</code> ve <code>Tarih</code>’ten sonraki her adım ayrı pull request olarak açıldı; birleştirme kararını ben verdim.</p>
+<p>Projede yapay zekâ yoğun biçimde kullanıldı. Kodun, testlerin ve bu raporun ilk hâlini, adım adım verdiğim isteklerle Claude (Claude Code) yazdı. <code>Para</code> ve <code>Tarih</code>’ten sonraki zorunlu adımlar ayrı pull request’ler, ek puan maddeleri tek pull request olarak açıldı; birleştirme kararını ben verdim.</p>
 <table>
 <tr><th style="width:20%">Araç</th><th style="width:40%">Ne için, hangi kısımda</th><th>Nasıl doğrulandı</th></tr>
 <tr><td>Claude Code</td><td>Bütün sınıflar ve şablon kaplar, menü, CMake dosyası</td><td>İki derleyicide uyarısız derleme, sanitizer’lı derlemede testler</td></tr>
