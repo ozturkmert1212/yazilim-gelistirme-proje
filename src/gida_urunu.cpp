@@ -16,4 +16,6 @@ bool GidaUrunu::satilabilirMi(const Tarih& bugun) const {
     return Urun::satilabilirMi(bugun) && bugun <= skt_;  // son gün hâlâ satılabilir
 }
 
+bool GidaUrunu::gecerliMi() const { return Urun::gecerliMi() && skt_.gecerliMi(); }
+
 }  // namespace depo

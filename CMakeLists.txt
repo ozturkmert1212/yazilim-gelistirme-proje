@@ -11,6 +11,7 @@ add_library(cekirdek
   src/gida_urunu.cpp
   src/elektronik_urun.cpp
   src/temizlik_urunu.cpp
+  src/depo.cpp
 )
 target_include_directories(cekirdek PUBLIC include)
 if(MSVC)
