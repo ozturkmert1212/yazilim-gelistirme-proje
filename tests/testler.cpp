@@ -1,4 +1,5 @@
 #include "para.hpp"
+#include "tarih.hpp"
 
 #include <cassert>
 #include <iostream>
@@ -6,10 +7,12 @@
 #include <string>
 
 using depo::Para;
+using depo::Tarih;
 
-std::string metin(const Para& p) {
+template <typename T>
+std::string metin(const T& deger) {
     std::ostringstream os;
-    os << p;
+    os << deger;
     return os.str();
 }
 
@@ -38,7 +41,43 @@ void testPara() {
     assert(metin(Para(-1250)) == "-12,50 TL");
 }
 
+void testTarih() {
+    // Karşılaştırma: önce yıl, sonra ay, sonra gün
+    assert((Tarih{2026, 11, 26} > Tarih{2026, 11, 23}));
+    assert((Tarih{2025, 12, 1} > Tarih{2025, 1, 2}));
+    assert((Tarih{2025, 12, 31} < Tarih{2026, 1, 1}));
+    assert((Tarih{2026, 11, 23} == Tarih{2026, 11, 23}));
+
+    // Yazdırma
+    assert(metin(Tarih{2026, 11, 23}) == "2026-11-23");
+    assert(metin(Tarih{2026, 1, 5}) == "2026-01-05");
+
+    // Geçerlilik: ay sonu ve artık yıl sınırları
+    assert((Tarih{2026, 2, 28}.gecerliMi()));
+    assert(!(Tarih{2026, 2, 29}.gecerliMi()));
+    assert((Tarih{2028, 2, 29}.gecerliMi()));
+    assert(!(Tarih{2100, 2, 29}.gecerliMi()));
+    assert(!(Tarih{2026, 4, 31}.gecerliMi()));
+    assert(!(Tarih{2026, 13, 1}.gecerliMi()));
+    assert(!(Tarih{2026, 0, 1}.gecerliMi()));
+    assert(!(Tarih{2026, 1, 257}.gecerliMi()));
+
+    // Okuma
+    Tarih t;
+    std::istringstream dogru("2026 11 23");
+    assert(dogru >> t);
+    assert((t == Tarih{2026, 11, 23}));
+
+    // Hatalı girişte akış hata verir, eski değer korunur
+    for (const char* giris : {"2026 2 30", "2026 abc 1", "2026 11", ""}) {
+        std::istringstream hatali(giris);
+        assert(!(hatali >> t));
+        assert((t == Tarih{2026, 11, 23}));
+    }
+}
+
 int main() {
     testPara();
+    testTarih();
     std::cout << "Tüm testler geçti\n";
 }
