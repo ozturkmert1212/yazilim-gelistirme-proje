@@ -1,8 +1,10 @@
 #pragma once
 
 #include "para.hpp"
+#include "stok_hareketi.hpp"
 #include "tarih.hpp"
 #include "urun.hpp"
+#include "yigin.hpp"
 
 #include <memory>
 #include <string>
@@ -25,9 +27,13 @@ public:
     const Urun* bul(const std::string& barkod) const;
 
     // Ürün yoksa, miktar pozitif değilse, stok yetmiyorsa ya da Urun::enCokStok aşılacaksa
-    // false döner; stok değişmez.
+    // false döner; stok ve geçmiş değişmez.
     bool stokGiris(const std::string& barkod, int miktar);
     bool stokCikis(const std::string& barkod, int miktar);
+
+    // Son hareketin tersini uygular ve onu geçmişten siler. Geçmiş boşsa false döner.
+    bool geriAl();
+    const Yigin<StokHareketi>& gecmis() const { return gecmis_; }  // en yeniden en eskiye
 
     std::vector<const Urun*> kritikStok() const;  // stoğu eşiğin altında olanlar
     // Stokta olup SKT'sine 0..gun gün kalanlar; tarihi geçmiş olanlar girmez.
@@ -36,7 +42,10 @@ public:
     Para toplamDeger() const;  // KDV hariç
 
 private:
+    bool hareketUygula(const std::string& barkod, int fark);
+
     std::vector<std::unique_ptr<Urun>> urunler_;
+    Yigin<StokHareketi> gecmis_;
 };
 
 }  // namespace depo
