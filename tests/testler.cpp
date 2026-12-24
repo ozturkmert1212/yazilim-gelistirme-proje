@@ -1,6 +1,7 @@
 #undef NDEBUG  // assert, Release derlemesinde de çalışsın; <cassert>'ten önce olmalı
 
 #include "alfabe.hpp"
+#include "algoritmalar.hpp"
 #include "depo.hpp"
 #include "elektronik_urun.hpp"
 #include "gida_urunu.hpp"
@@ -597,6 +598,43 @@ void testAlfabeVeKatalog() {
     assert(sira == "215430");  // Bal, Çay, Çay (ekleme sırasıyla), Sabun, Şeker, Zeytin
 }
 
+void testAlgoritmalar() {
+    using depo::filtrele;
+    using depo::sirala;
+    using depo::topla;
+    const auto cift = [](int x) { return x % 2 == 0; };
+    const auto kendisi = [](int x) { return x; };
+    const std::vector<int> bos;
+    const std::vector<int> sayilar{4, 1, 3, 2, 4};
+
+    assert(filtrele(bos, cift).empty());
+    assert((filtrele(sayilar, cift) == std::vector<int>{4, 2, 4}));
+    assert(topla(bos, 7, kendisi) == 7);  // boşta başlangıç değeri
+    assert(topla(sayilar, 0, kendisi) == 14);
+    assert(topla(sayilar, Para(0), [](int x) { return Para(x); }) == Para(14));
+
+    std::vector<int> v;
+    sirala(v, std::less<int>());
+    assert(v.empty());
+    v = sayilar;
+    sirala(v, std::less<int>());
+    assert((v == std::vector<int>{1, 2, 3, 4, 4}));
+    sirala(v, std::greater<int>());
+    assert((v == std::vector<int>{4, 4, 3, 2, 1}));
+
+    // Eşitlerin sırası korunur
+    std::vector<std::string> s{"ba", "a", "bb", "c"};
+    sirala(s, [](const std::string& a, const std::string& b) { return a.size() < b.size(); });
+    assert((s == std::vector<std::string>{"a", "c", "ba", "bb"}));
+
+    // Değer = fiyat * stok: deterjan 1480,00; süt 390,00; pil 269,70
+    Depo depo;
+    depo.ornekVeriEkle(Tarih{2026, 11, 23});
+    std::string sira;
+    for (const Urun* u : depo.degereGore()) sira += u->barkod() + " ";
+    assert(sira == "8690077 8690001 8690042 ");
+}
+
 int main() {
     testPara();
     testTarih();
@@ -616,5 +654,6 @@ int main() {
     testAcilSiparisler();
     testIkiliAramaAgaci();
     testAlfabeVeKatalog();
+    testAlgoritmalar();
     std::cout << "Tüm testler geçti\n";
 }

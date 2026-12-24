@@ -57,6 +57,7 @@ public:
     // Stokta olup SKT'sine 0..gun gün kalanlar; tarihi geçmiş olanlar girmez.
     // bugun geçersiz bir tarihse liste boş döner.
     std::vector<const Urun*> sktYaklasanlar(const Tarih& bugun, int gun) const;
+    std::vector<const Urun*> degereGore() const;  // stok değeri en yüksek olan önce
     Para toplamDeger() const;  // KDV hariç
 
 private:

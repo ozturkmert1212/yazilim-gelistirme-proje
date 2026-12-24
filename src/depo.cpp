@@ -1,6 +1,7 @@
 #include "depo.hpp"
 
 #include "alfabe.hpp"
+#include "algoritmalar.hpp"
 #include "elektronik_urun.hpp"
 #include "gida_urunu.hpp"
 #include "ikili_arama_agaci.hpp"
@@ -111,11 +112,7 @@ std::vector<const Urun*> Depo::katalog() const {
 }
 
 std::vector<const Urun*> Depo::kritikStok() const {
-    std::vector<const Urun*> sonuc;
-    for (const auto& u : urunler_) {
-        if (u->stok() < u->kritikEsik()) sonuc.push_back(u.get());
-    }
-    return sonuc;
+    return filtrele(urunler(), [](const Urun* u) { return u->stok() < u->kritikEsik(); });
 }
 
 std::vector<const Urun*> Depo::acilSiparisler() const {
@@ -133,23 +130,23 @@ std::vector<const Urun*> Depo::acilSiparisler() const {
 }
 
 std::vector<const Urun*> Depo::sktYaklasanlar(const Tarih& bugun, int gun) const {
-    std::vector<const Urun*> sonuc;
-    if (!bugun.gecerliMi()) return sonuc;
-    for (const auto& u : urunler_) {
+    if (!bugun.gecerliMi()) return {};
+    return filtrele(urunler(), [&bugun, gun](const Urun* u) {
         const auto skt = u->skt();
-        if (!skt || u->stok() == 0) continue;  // SKT'si olmayan tür ya da rafta yok
+        if (!skt || u->stok() == 0) return false;  // SKT'si olmayan tür ya da rafta yok
         const int kalan = gunFarki(bugun, *skt);
-        if (kalan >= 0 && kalan <= gun) sonuc.push_back(u.get());
-    }
+        return kalan >= 0 && kalan <= gun;
+    });
+}
+
+std::vector<const Urun*> Depo::degereGore() const {
+    auto sonuc = urunler();
+    sirala(sonuc, [](const Urun* a, const Urun* b) { return a->stokDegeri() > b->stokDegeri(); });
     return sonuc;
 }
 
 Para Depo::toplamDeger() const {
-    Para toplam;
-    for (const auto& u : urunler_) {
-        toplam += u->fiyat() * u->stok();
-    }
-    return toplam;
+    return topla(urunler(), Para(0), [](const Urun* u) { return u->stokDegeri(); });
 }
 
 }  // namespace depo
