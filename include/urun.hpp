@@ -30,10 +30,12 @@ public:
     int stok() const { return stok_; }
     int kritikEsik() const { return kritikEsik_; }
 
+private:
+    friend class Depo;  // stok yalnız Depo üzerinden değişir
+
     // Stoğu fark kadar değiştirir; sonuç negatif olacak ya da enCokStok'u aşacaksa reddeder.
     bool stokDegistir(int fark);
 
-private:
     std::string barkod_;
     std::string ad_;
     Para fiyat_;

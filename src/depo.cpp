@@ -46,9 +46,10 @@ std::vector<const Urun*> Depo::kritikStok() const {
 
 std::vector<const Urun*> Depo::sktYaklasanlar(const Tarih& bugun, int gun) const {
     std::vector<const Urun*> sonuc;
+    if (!bugun.gecerliMi()) return sonuc;
     for (const auto& u : urunler_) {
         const auto skt = u->skt();
-        if (!skt) continue;  // bu türün son kullanma tarihi yok
+        if (!skt || u->stok() == 0) continue;  // SKT'si olmayan tür ya da rafta yok
         const int kalan = gunFarki(bugun, *skt);
         if (kalan >= 0 && kalan <= gun) sonuc.push_back(u.get());
     }

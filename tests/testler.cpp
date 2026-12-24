@@ -1,3 +1,5 @@
+#undef NDEBUG  // assert, Release derlemesinde de çalışsın; <cassert>'ten önce olmalı
+
 #include "depo.hpp"
 #include "elektronik_urun.hpp"
 #include "gida_urunu.hpp"
@@ -143,7 +145,12 @@ void testUrun() {
     assert(!TemizlikUrunu("5", "Sabun", Para(2000), 0, 5).satilabilirMi(bugun));
 }
 
+// Bu türün stoğu Depo dışından değiştirilebiliyor mu?
+template <typename U>
+concept DisaridanStokDegisir = requires(U& u) { u.stokDegistir(1); };
+
 void testDepoEkleVeBul() {
+    static_assert(!DisaridanStokDegisir<Urun>);
     static_assert(!std::is_copy_constructible_v<Depo>);
     static_assert(!std::is_copy_assignable_v<Depo>);
 
@@ -164,6 +171,8 @@ void testDepoEkleVeBul() {
     assert(depo.bul("1")->ad() == "Sabun");
     assert(!depo.ekle(std::make_unique<TemizlikUrunu>("", "Sabun", Para(1), 1, 1)));
     assert(!depo.ekle(std::make_unique<TemizlikUrunu>("2", "", Para(1), 1, 1)));
+    assert(!depo.ekle(std::make_unique<TemizlikUrunu>(" \t", "Sabun", Para(1), 1, 1)));
+    assert(!depo.ekle(std::make_unique<TemizlikUrunu>("2", "  ", Para(1), 1, 1)));
     assert(!depo.ekle(std::make_unique<TemizlikUrunu>("2", "Sabun", Para(-1), 1, 1)));
     assert(!depo.ekle(std::make_unique<TemizlikUrunu>("2", "Sabun", Para(1), -1, 1)));
     assert(!depo.ekle(std::make_unique<TemizlikUrunu>("2", "Sabun", Para(1), 1, -1)));
@@ -207,6 +216,8 @@ void testDepoUstSinirlar() {
         std::make_unique<TemizlikUrunu>("a", "Fiyat", enYuksek + Para(1), 1, 0)));
     assert(!depo.ekle(
         std::make_unique<TemizlikUrunu>("b", "Stok", Para(1), Urun::enCokStok + 1, 0)));
+    assert(!depo.ekle(
+        std::make_unique<TemizlikUrunu>("c", "Eşik", Para(1), 1, Urun::enCokStok + 1)));
 
     // Hepsi sınırda olan 1000 ürünün toplamı taşmaz
     for (int i = 0; i < 1000; ++i) {
@@ -240,11 +251,16 @@ void testDepoRaporlar() {
     depo.ekle(std::make_unique<GidaUrunu>("bugun", "B", Para(1), 1, 0, bugun));
     depo.ekle(std::make_unique<GidaUrunu>("yedi", "C", Para(1), 1, 0, Tarih{2026, 11, 30}));
     depo.ekle(std::make_unique<GidaUrunu>("sekiz", "D", Para(1), 1, 0, Tarih{2026, 12, 1}));
+    depo.ekle(std::make_unique<GidaUrunu>("bitti", "E", Para(1), 0, 0, bugun));  // stok yok
     auto yaklasan = depo.sktYaklasanlar(bugun, 7);
     assert(yaklasan.size() == 3);
     assert(yaklasan[0]->barkod() == "8690001");
     assert(yaklasan[1]->barkod() == "bugun");
     assert(yaklasan[2]->barkod() == "yedi");
+
+    // Geçersiz "bugün" ile yanlış liste değil, boş liste döner
+    depo.ekle(std::make_unique<GidaUrunu>("ocak", "F", Para(1), 1, 0, Tarih{2027, 1, 3}));
+    assert(depo.sktYaklasanlar(Tarih{2026, 13, 1}, 7).empty());
 }
 
 int main() {

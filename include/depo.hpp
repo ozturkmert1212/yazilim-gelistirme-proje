@@ -24,12 +24,14 @@ public:
     Urun* bul(const std::string& barkod);
     const Urun* bul(const std::string& barkod) const;
 
-    // Ürün yoksa, miktar pozitif değilse ya da stok yetmiyorsa false döner; stok değişmez.
+    // Ürün yoksa, miktar pozitif değilse, stok yetmiyorsa ya da Urun::enCokStok aşılacaksa
+    // false döner; stok değişmez.
     bool stokGiris(const std::string& barkod, int miktar);
     bool stokCikis(const std::string& barkod, int miktar);
 
     std::vector<const Urun*> kritikStok() const;  // stoğu eşiğin altında olanlar
-    // SKT'sine 0..gun gün kalanlar; tarihi geçmiş olanlar girmez.
+    // Stokta olup SKT'sine 0..gun gün kalanlar; tarihi geçmiş olanlar girmez.
+    // bugun geçersiz bir tarihse liste boş döner.
     std::vector<const Urun*> sktYaklasanlar(const Tarih& bugun, int gun) const;
     Para toplamDeger() const;  // KDV hariç
 
