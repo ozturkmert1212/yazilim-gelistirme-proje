@@ -3,6 +3,7 @@
 #include "depo.hpp"
 #include "elektronik_urun.hpp"
 #include "gida_urunu.hpp"
+#include "hash_tablosu.hpp"
 #include "kuyruk.hpp"
 #include "para.hpp"
 #include "tarih.hpp"
@@ -21,6 +22,7 @@
 using depo::Depo;
 using depo::ElektronikUrun;
 using depo::GidaUrunu;
+using depo::HashTablosu;
 using depo::Kuyruk;
 using depo::Para;
 using depo::Tarih;
@@ -490,6 +492,28 @@ void testOrnekVeriVeListe() {
     assert(depo.sktYaklasanlar(bugun, 7).size() == 1);
 }
 
+void testHashTablosu() {
+    HashTablosu<std::string, int> t;
+    assert(t.bul("a") == nullptr && t.boyut() == 0);
+
+    assert(t.ekle("a", 1));
+    assert(!t.ekle("a", 2));  // var olanın üstüne yazmaz
+    assert(*t.bul("a") == 1 && t.boyut() == 1);
+    assert(t.bul("") == nullptr);
+
+    // Büyüyünce hiçbir kayıt kaybolmaz
+    for (int i = 0; i < 1000; ++i) assert(t.ekle(std::to_string(i), i));
+    assert(t.boyut() == 1001);
+    for (int i = 0; i < 1000; ++i) assert(*t.bul(std::to_string(i)) == i);
+    assert(*t.bul("a") == 1);
+    assert(t.bul("1000") == nullptr);
+
+    // Aynı kovaya düşen anahtarlar karışmaz
+    HashTablosu<int, int> kat;
+    for (int i = 0; i < 5; ++i) assert(kat.ekle(i * 1024, i));
+    for (int i = 0; i < 5; ++i) assert(*kat.bul(i * 1024) == i);
+}
+
 int main() {
     testPara();
     testTarih();
@@ -504,5 +528,6 @@ int main() {
     testSiparisler();
     testParaOku();
     testOrnekVeriVeListe();
+    testHashTablosu();
     std::cout << "Tüm testler geçti\n";
 }

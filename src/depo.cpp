@@ -12,7 +12,14 @@ bool Depo::ekle(std::unique_ptr<Urun> urun) {
     if (urun == nullptr || !urun->gecerliMi() || bul(urun->barkod()) != nullptr) {
         return false;
     }
+    Urun* ham = urun.get();
     urunler_.push_back(std::move(urun));
+    try {
+        barkodTablosu_.ekle(ham->barkod(), ham);
+    } catch (...) {  // bellek bitti: ürün listede olup tabloda olmasın
+        urunler_.pop_back();
+        throw;
+    }
     return true;
 }
 
@@ -28,17 +35,13 @@ int Depo::ornekVeriEkle(const Tarih& bugun) {
 }
 
 Urun* Depo::bul(const std::string& barkod) {
-    for (const auto& u : urunler_) {
-        if (u->barkod() == barkod) return u.get();
-    }
-    return nullptr;
+    Urun* const* kayit = barkodTablosu_.bul(barkod);
+    return kayit == nullptr ? nullptr : *kayit;
 }
 
 const Urun* Depo::bul(const std::string& barkod) const {
-    for (const auto& u : urunler_) {
-        if (u->barkod() == barkod) return u.get();
-    }
-    return nullptr;
+    Urun* const* kayit = barkodTablosu_.bul(barkod);
+    return kayit == nullptr ? nullptr : *kayit;
 }
 
 bool Depo::stokGiris(const std::string& barkod, int miktar) {

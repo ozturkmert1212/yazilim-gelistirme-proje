@@ -1,5 +1,6 @@
 #pragma once
 
+#include "hash_tablosu.hpp"
 #include "kuyruk.hpp"
 #include "para.hpp"
 #include "siparis.hpp"
@@ -28,7 +29,7 @@ public:
     // Sütün SKT'si bugun'e göre ayarlanır ki örnek her gün aynı raporu versin.
     int ornekVeriEkle(const Tarih& bugun);
 
-    // Bulamazsa nullptr döner.
+    // Hash tablosundan, ortalama O(1). Bulamazsa nullptr döner.
     Urun* bul(const std::string& barkod);
     const Urun* bul(const std::string& barkod) const;
 
@@ -59,6 +60,7 @@ private:
     bool hareketUygula(const std::string& barkod, int fark);
 
     std::vector<std::unique_ptr<Urun>> urunler_;
+    HashTablosu<std::string, Urun*> barkodTablosu_;  // gözlemci; sahip yine urunler_
     Yigin<StokHareketi> gecmis_;
     Kuyruk<Siparis> siparisler_;
 };
