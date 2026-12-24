@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<!-- rapor.pdf bu dosyadan üretilir: tarayıcıda açıp Yazdır > PDF olarak kaydet (A4, üstbilgi kapalı). -->
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>DepoTakip – Proje Raporu</title>
+<style>
+@page { size: A4; margin: 20mm 20mm 18mm; }
+@page genis { size: A4 landscape; margin: 12mm; }
+body { font: 10.5pt/1.45 Georgia, "Times New Roman", serif; color: #111; margin: 0; }
+h1 { font-size: 21pt; margin: 0 0 2mm; }
+h2 { font-size: 14pt; margin: 7mm 0 2mm; border-bottom: 1px solid #888; padding-bottom: 1mm; break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 4mm 0 1mm; break-after: avoid; }
+p { margin: 0 0 2.5mm; }
+ul { margin: 0 0 2.5mm; padding-left: 5mm; }
+li { margin-bottom: 1mm; }
+code, pre { font-family: Menlo, Consolas, monospace; font-size: 8.8pt; }
+pre { background: #f4f4f4; border: 1px solid #ccc; padding: 2.5mm; margin: 0 0 3mm; line-height: 1.35; break-inside: avoid; white-space: pre-wrap; }
+table { border-collapse: collapse; width: 100%; margin: 0 0 3mm; font-size: 9.5pt; }
+tr { break-inside: avoid; }
+th, td { border: 1px solid #999; padding: 1.2mm 2mm; text-align: left; vertical-align: top; }
+th { background: #e6eef7; }
+.kunye { color: #333; margin-bottom: 5mm; }
+.diyagram { page: genis; break-before: page; break-after: page; text-align: center; }
+.diyagram img { width: 100%; }
+.diyagram p { margin: 2mm 0 0; font-size: 9.5pt; }
+</style>
+</head>
+<body>
+
+<h1>DepoTakip: Envanter ve Stok Takip Sistemi</h1>
+<p class="kunye">KTÜ · Yazılım Geliştirme I (BILB2001) · Dönem Projesi 2 · 2026–2027 Güz<br>
+Hazırlayan: Mert Öztürk, 453719<br>
+Depo: github.com/ozturkmert1212/yazilim-gelistirme-proje</p>
+
+<h2>1. Problem ve kapsam</h2>
+<p>DepoTakip, bir marketin ürünlerini, fiyatlarını ve stoklarını izleyen bir konsol uygulamasıdır. Üç soruya cevap verir: rafta ne var, neyin siparişi verilmeli, hangi ürünün son kullanma tarihi yaklaşıyor? Her stok giriş ve çıkışını kaydeder, son hareketi geri alabilir ve tedarikçi siparişlerini veriliş sırasıyla işler.</p>
+<p>Uygulama C++20 ile yazıldı, CMake ile derlenir ve standart kütüphane dışında bağımlılığı yoktur. Zorunlu yedi gereksinimin (Z1–Z7) tamamı ve beş ek puan maddesi yapıldı:</p>
+<table>
+<tr><th style="width:11%">Madde</th><th>İçerik</th><th style="width:40%">Kodda</th></tr>
+<tr><td>E1</td><td>Barkoda göre ortalama O(1) arama</td><td><code>HashTablosu</code>, <code>Depo::bul</code></td></tr>
+<tr><td>E2</td><td>Eşiğin en çok altına düşen ürün önce</td><td><code>Obek</code>, <code>Depo::acilSiparisler</code></td></tr>
+<tr><td>E3</td><td>Ada göre alfabetik katalog</td><td><code>IkiliAramaAgaci</code>, <code>Depo::katalog</code></td></tr>
+<tr><td>E4</td><td>İstisnalar ve güçlü garanti</td><td><code>hatalar.hpp</code>, <code>Depo::hareketUygula</code></td></tr>
+<tr><td>E5</td><td>Generic algoritmalarla raporlar</td><td><code>filtrele</code>, <code>topla</code>, <code>sirala</code></td></tr>
+</table>
+<p>Kapsam dışında bırakılanlar: Veriler yalnız program açıkken bellekte durur, dosyaya kaydetme (E6) yoktur. Kayıtlı ürün silinemez ve bilgileri değiştirilemez. KDV oranı listede gösterilir ama envanter değerine katılmaz.</p>
+
+<h2>2. Sınıf diyagramı ve tasarım kararları</h2>
+<p>Sınıflar Şekil 1’dedir. Merkezde <code>Depo</code> durur: stok, geçmiş, sipariş ve raporların kuralları ondadır, tek bir ürünün kuralları <code>Urun</code>’dedir. <code>main.cpp</code> yalnız soru sorar ve sonucu yazar, bu yüzden testler menüye dokunmadan aynı sınıfları çağırır.</p>
+
+
+<h3>Kalıtım: ürün türleri</h3>
+<p><code>Urun</code> soyut bir tabandır; <code>kategori()</code> ve <code>kdvYuzde()</code> saf sanaldır, tek başına nesnesi oluşturulamaz. <code>GidaUrunu</code>, <code>ElektronikUrun</code> ve <code>TemizlikUrunu</code> yalnız kendi farkını yazar. Örneğin taban sınıfın “stok sıfırsa satılamaz” kuralı tek yerdedir; <code>GidaUrunu</code> bunu çağırıp son kullanma tarihi koşulunu ekler. <code>Depo</code> türleri bilmek zorunda değildir: bir türe özgü bilgi <code>skt()</code> ve <code>detay()</code> sanal fonksiyonlarıyla gelir, <code>dynamic_cast</code> hiç kullanılmaz. Taban sınıfın yıkıcısı sanaldır, çünkü ürünler <code>unique_ptr&lt;Urun&gt;</code> üzerinden silinir.</p>
+
+<h3>Kompozisyon ve sahiplik</h3>
+<p>Ürünlerin tek sahibi <code>Depo</code>’dur (<code>std::vector&lt;std::unique_ptr&lt;Urun&gt;&gt;</code>). Hash tablosu ve raporlar aynı ürünleri sahip olmayan <code>Urun*</code> ile gösterir; bu işaretçiler üzerinden hiçbir şey silinmez. Vektör büyüdüğünde yalnız <code>unique_ptr</code>’lar taşınır, ürünler yerinde kalır; bu yüzden tablodaki işaretçiler geçerliliğini korur. <code>Depo</code>’nun kopyası yasaktır: aynı ürünün iki sahibi olamaz.</p>
+
+<div class="diyagram">
+<img src="sinif-diyagrami.svg" alt="DepoTakip UML sınıf diyagramı">
+<p>Şekil 1. DepoTakip sınıf diyagramı</p>
+</div>
+
+<h3>Para ve Tarih birer değer tipi</h3>
+<p><code>Para</code> tutarı kuruş cinsinden <code>long long</code> saklar, çünkü <code>double</code> ile 0,10 gibi tutarlar tam gösterilemez ve toplamda kuruş kayar. Fiyat en çok 1.000.000 TL, stok en çok 1.000.000 adet olabilir; bu sınırlar toplam envanter değerinin taşmasını pratikte önler. <code>Tarih</code>’te alan sırası (yıl, ay, gün) bilinçlidir: varsayılan <code>&lt;=&gt;</code> alanları bu sırayla karşılaştırır.</p>
+
+<h3>Stok yalnız Depo üzerinden değişir</h3>
+<p><code>Urun::stokDegistir</code> özeldir ve yalnız <code>Depo</code> arkadaş sınıftır. Böylece geçmişe yazılmadan stok değiştirmek mümkün olmaz; geri alma her zaman doğru kaydı bulur.</p>
+
+<h3>Hata bildirimi ve güçlü garanti</h3>
+<p>Stok ve sipariş işlemleri, hata durumunda ortak <code>DepoHatasi</code> tabanından türeyen bir istisna fırlatır; menü bunu tek yerde yakalar. Hareket önce geçmişe yazılır, sonra stok değişir:</p>
+<pre>gecmis_.ekle({barkod, fark});              // bellek biterse stok henüz değişmemiştir
+if (urun-&gt;stokDegistir(fark)) return;
+gecmis_.cikar();                           // reddedildi: kaydı geri al, sonra fırlat</pre>
+<p>Böylece işlem ya tamamen olur ya hiç olmaz. Boş geçmişte geri alma ise hata değil, olağan bir durumdur; <code>geriAl()</code> bunu <code>false</code> ile bildirir.</p>
+
+<h2>3. Şablon kaplar ve yineleyici</h2>
+<table>
+<tr><th style="width:22%">Kap</th><th>Neden seçildi</th><th style="width:36%">Maliyet</th></tr>
+<tr><td><code>Yigin&lt;T&gt;</code></td><td>Geri alınacak hareket hep en son yapılandır (LIFO).</td><td>ekle, çıkar: O(1)</td></tr>
+<tr><td><code>Kuyruk&lt;T&gt;</code></td><td>Siparişler veriliş sırasıyla teslim alınır (FIFO).</td><td>ekle, çıkar: O(1), <code>son_</code> işaretçisi sayesinde</td></tr>
+<tr><td><code>HashTablosu</code></td><td>Her işlem barkod aramasıyla başlar.</td><td>arama: ortalama O(1), en kötü O(n)</td></tr>
+<tr><td><code>Obek</code></td><td>En acil ürün hep tepede durur.</td><td>ekle, çıkar: O(log n)</td></tr>
+<tr><td><code>IkiliAramaAgaci</code></td><td>İç sıra gezinme alfabetik liste verir.</td><td>ekle: ortalama O(log n), en kötü O(n)</td></tr>
+</table>
+<p><code>Yigin</code> ve <code>Kuyruk</code>, birbirine <code>unique_ptr</code> ile bağlı düğümlerden oluşur; her düğüm bir sonrakinin sahibidir. İkisi de <code>const_iterator</code> sunar. Yineleyici, sahip olmadığı bir düğüm işaretçisi taşır ve aralık-tabanlı <code>for</code>’un istediği üç işleci sağlar:</p>
+<pre>const T&amp; operator*() const { return dugum_-&gt;deger; }
+const_iterator&amp; operator++() { dugum_ = dugum_-&gt;sonraki.get(); return *this; }
+bool operator!=(const const_iterator&amp; diger) const { return dugum_ != diger.dugum_; }
+
+const_iterator begin() const { return const_iterator(tepe_.get()); }
+const_iterator end() const { return const_iterator(nullptr); }</pre>
+<p><code>begin()</code> tepeyi gösterdiği için <code>for (const auto&amp; h : depo.gecmis())</code> hareketleri en yeniden en eskiye verir. <code>const T&amp;</code> döndüğü için geçmişi listeleyen kod kaydı değiştiremez.</p>
+<p><b>Neden kendi yıkıcımız var?</b> Varsayılan yıkıcı her düğümde bir sonrakini iç içe siler. 500.000 elemanlı yığında denediğimizde çağrı yığını taştı ve program çöktü. Yıkıcı bu yüzden düğümleri döngüyle tek tek bırakır. Bu üç kap (<code>Yigin</code>, <code>Kuyruk</code>, <code>IkiliAramaAgaci</code>) kopyalanamaz.</p>
+<p><b>Türkçe sıralama.</b> <code>std::string</code>’in <code>&lt;</code> işleci baytlara bakar ve “Çay”ı “Zeytin”den sonraya koyar. <code>siraAnahtari</code> adı Türkçe alfabedeki sıraya çevirir; katalog bu anahtarla sıralanır.</p>
+
+<h2>4. Testler</h2>
+<p>Testler <code>tests/testler.cpp</code> içinde <code>assert</code> ile yazıldı ve <code>ctest</code> ile çalışır: 21 test fonksiyonu var. Her kap için boş, tek ve çok elemanlı durumlar; stok işlemlerinde tam stok kadar çıkış, bir fazlası, sıfır ve negatif miktar, <code>int</code> sınırları; tarihte artık yıl ve olmayan günler denenir. Her hata türünden sonra stok, geçmiş ve siparişlerin aynı kaldığı ayrıca doğrulanır. Ödevdeki örnek oturumun sonuçları da (toplam 2139,70 TL) testtedir.</p>
+<table>
+<tr><th>Derleme (macOS)</th><th>Uyarı</th><th>Testler</th></tr>
+<tr><td>Apple clang, varsayılan</td><td>0</td><td>geçti</td></tr>
+<tr><td>Apple clang, Release</td><td>0</td><td>geçti</td></tr>
+<tr><td>Apple clang, AddressSanitizer + UBSan</td><td>0</td><td>geçti, bulgu yok</td></tr>
+<tr><td>g++ 16, varsayılan</td><td>0</td><td>geçti</td></tr>
+<tr><td>g++ 16, Release</td><td>0</td><td>geçti</td></tr>
+</table>
+<p>Ürün hiyerarşisinden başlayarak zorunlu parçaların her biri ayrı bir dalda geliştirildi ve pull request ile birleştirildi; beş ek puan maddesi tek pull request’te, ayrı commit’ler hâlindedir. İncelemelerde bulunan hatalar testleriyle birlikte düzeltildi: toplam değerin taşabilmesi, stokta olmayan ürünün SKT raporuna girmesi, listede uzun barkodun ada yapışması ve “Kâğıt” gibi şapkalı harflerin yanlış sıralanması bunlardan birkaçıdır.</p>
+
+<h2>5. Bilinen eksikler</h2>
+<ul>
+<li><b>Windows ve MSVC denenmedi.</b> Windows konsolunda Türkçe harflerin klavyeden okunması sorun çıkarabilir.</li>
+<li><b>Arama ağacı dengelenmez.</b> Ürünler alfabetik sırayla eklenirse ağaç tek yana uzar: ölçtüğümüzde katalog 1.000 üründe 0,06 saniye, 10.000 üründe yaklaşık 5 saniye sürdü (varsayılan derleme). Daha büyük depolar için dengeli ağaç gerekir.</li>
+<li><b><code>sirala</code> araya sokmalı sıralamadır</b>, O(n²)’dir. Kısa ve kararlı olduğu için seçildi.</li>
+<li><b>Geri alınan teslimat kuyruğa dönmez.</b> Stok düşer, sipariş yeniden verilmelidir. “İleri al” da yoktur.</li>
+<li><b>Bekleyen siparişler katı FIFO’dur.</b> Öndeki sipariş stok sınırını aşıyorsa, yer açılana kadar arkadakiler de bekler.</li>
+<li><b>Menünün otomatik testi yok;</b> bütün seçenekler hazır girdilerle çalıştırılarak denendi. Ürün eklerken belleğin bitmesi de otomatik testte değildir.</li>
+<li><b>“Bugün” Türkiye saatine (UTC+3) sabittir.</b></li>
+</ul>
+
+<h2>6. İş bölümü</h2>
+<p>Proje tek kişiyle yapıldı. Proje seçimi, adımların sırası, pull request’lerin inceletilmesi, bulguların düzeltilmesine karar verilmesi ve birleştirme Mert Öztürk’e aittir. Yapay zekânın payı 7. bölümdedir.</p>
+
+<h2>7. Kaynaklar ve YZ kullanımı</h2>
+<p>Temel kaynak, dersin “Dönem Projeleri” belgesindeki gereksinimler ve yol haritasıdır. Başka bir kaynaktan kod kopyalanmadı.</p>
+<p>Projede yapay zekâ yoğun biçimde kullanıldı. Kodun, testlerin ve bu raporun ilk hâlini, adım adım verdiğim isteklerle Claude (Claude Code) yazdı. <code>Para</code> ve <code>Tarih</code>’ten sonraki zorunlu adımlar ayrı pull request’ler, ek puan maddeleri tek pull request olarak açıldı; birleştirme kararını ben verdim.</p>
+<table>
+<tr><th style="width:20%">Araç</th><th style="width:40%">Ne için, hangi kısımda</th><th>Nasıl doğrulandı</th></tr>
+<tr><td>Claude Code</td><td>Bütün sınıflar ve şablon kaplar, menü, CMake dosyası</td><td>İki derleyicide uyarısız derleme, sanitizer’lı derlemede testler</td></tr>
+<tr><td>Claude Code</td><td><code>tests/testler.cpp</code></td><td>Kod bilerek bozularak testlerin hatayı yakaladığı denendi</td></tr>
+<tr><td>Claude Code (ayrı oturum)</td><td>Pull request’lerin incelenmesi</td><td>Bulgular düzeltilmeden önce yeniden üretildi, çoğuna test eklendi</td></tr>
+<tr><td>Claude Code</td><td>Rapor taslağı, UML diyagramı, README</td><td>Diyagram ve rapor kaynak kodla karşılaştırıldı</td></tr>
+</table>
+<p>Programı kendim de çalıştırıp denedim. Kodda elle değişiklik yapmadım; düzeltmeleri de isteğim üzerine Claude yazdı.</p>
+
+</body>
+</html>
