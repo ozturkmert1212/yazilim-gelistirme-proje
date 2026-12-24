@@ -221,6 +221,11 @@ void raporlar(const Depo& depo, const Tarih& bugun) {
 
     std::cout << "\nToplam envanter değeri: " << depo.toplamDeger() << '\n';
 
+    std::cout << "Alfabetik katalog:\n";
+    const auto katalog = depo.katalog();
+    if (katalog.empty()) std::cout << "  yok\n";
+    for (const Urun* u : katalog) std::cout << "  " << u->ad() << " (" << u->barkod() << ")\n";
+
     std::cout << "Hareket geçmişi (en yeni üstte):\n";
     if (depo.gecmis().bosMu()) std::cout << "  yok\n";
     for (const auto& h : depo.gecmis()) {

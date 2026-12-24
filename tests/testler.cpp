@@ -1,9 +1,11 @@
 #undef NDEBUG  // assert, Release derlemesinde de çalışsın; <cassert>'ten önce olmalı
 
+#include "alfabe.hpp"
 #include "depo.hpp"
 #include "elektronik_urun.hpp"
 #include "gida_urunu.hpp"
 #include "hash_tablosu.hpp"
+#include "ikili_arama_agaci.hpp"
 #include "kuyruk.hpp"
 #include "obek.hpp"
 #include "para.hpp"
@@ -25,6 +27,7 @@ using depo::Depo;
 using depo::ElektronikUrun;
 using depo::GidaUrunu;
 using depo::HashTablosu;
+using depo::IkiliAramaAgaci;
 using depo::Kuyruk;
 using depo::Obek;
 using depo::Para;
@@ -551,6 +554,49 @@ void testAcilSiparisler() {
     assert(sira == "534");  // 30 eksik, sonra 2'şer eksik olanlar barkod sırasıyla
 }
 
+void testIkiliAramaAgaci() {
+    const auto gez = [](const IkiliAramaAgaci<int>& agac) {
+        std::vector<int> sonuc;
+        agac.icSiraGez([&](int x) { sonuc.push_back(x); });
+        return sonuc;
+    };
+    IkiliAramaAgaci<int> a;
+    assert(gez(a).empty());
+    a.ekle(5);
+    assert((gez(a) == std::vector<int>{5}));
+    for (int x : {2, 8, 1, 3, 9, 7, 2}) a.ekle(x);
+    assert((gez(a) == std::vector<int>{1, 2, 2, 3, 5, 7, 8, 9}));
+
+    // Sıralı eklemede tek yana uzayan ağaç
+    IkiliAramaAgaci<int> derin;
+    for (int i = 0; i < 10'000; ++i) derin.ekle(-i);
+    assert(gez(derin).size() == 10'000 && gez(derin).front() == -9'999);
+}
+
+void testAlfabeVeKatalog() {
+    using depo::alfabetikOnce;
+    const std::vector<std::string> sirali = {"",     "Armut", "Cam",  "çay",   "Dal",  "Gaz",
+                                             "Ğ",    "Halı",  "ılık", "Isı",   "İncir", "jel",
+                                             "Orman", "Ördek", "Pil", "Sabun", "Şeker", "Tuz",
+                                             "Un",   "Üzüm",  "Vazo", "Zeytin"};
+    for (std::size_t i = 0; i < sirali.size(); ++i) {
+        for (std::size_t j = 0; j < sirali.size(); ++j) {
+            assert(alfabetikOnce(sirali[i], sirali[j]) == (i < j));
+        }
+    }
+    assert(!alfabetikOnce("ŞEKER", "şeker") && !alfabetikOnce("şeker", "ŞEKER"));
+
+    Depo depo;
+    assert(depo.katalog().empty());
+    for (const char* ad : {"Zeytin", "Çay", "Bal", "Şeker", "Sabun", "Çay"}) {
+        depo.ekle(std::make_unique<TemizlikUrunu>(std::to_string(depo.urunler().size()), ad,
+                                                  Para(100), 1, 0));
+    }
+    std::string sira;
+    for (const Urun* u : depo.katalog()) sira += u->barkod();
+    assert(sira == "215430");  // Bal, Çay, Çay (ekleme sırasıyla), Sabun, Şeker, Zeytin
+}
+
 int main() {
     testPara();
     testTarih();
@@ -568,5 +614,7 @@ int main() {
     testHashTablosu();
     testObek();
     testAcilSiparisler();
+    testIkiliAramaAgaci();
+    testAlfabeVeKatalog();
     std::cout << "Tüm testler geçti\n";
 }

@@ -1,7 +1,9 @@
 #include "depo.hpp"
 
+#include "alfabe.hpp"
 #include "elektronik_urun.hpp"
 #include "gida_urunu.hpp"
+#include "ikili_arama_agaci.hpp"
 #include "obek.hpp"
 #include "temizlik_urunu.hpp"
 
@@ -93,6 +95,18 @@ std::vector<const Urun*> Depo::urunler() const {
     for (const auto& u : urunler_) {
         sonuc.push_back(u.get());
     }
+    return sonuc;
+}
+
+std::vector<const Urun*> Depo::katalog() const {
+    const auto adaGore = [](const Urun* a, const Urun* b) {
+        return alfabetikOnce(a->ad(), b->ad());
+    };
+    IkiliAramaAgaci<const Urun*, decltype(adaGore)> agac(adaGore);
+    for (const auto& u : urunler_) agac.ekle(u.get());
+
+    std::vector<const Urun*> sonuc;
+    agac.icSiraGez([&sonuc](const Urun* u) { sonuc.push_back(u); });
     return sonuc;
 }
 

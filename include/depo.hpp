@@ -50,6 +50,7 @@ public:
     const Kuyruk<Siparis>& bekleyenSiparisler() const { return siparisler_; }
 
     std::vector<const Urun*> urunler() const;     // ekleme sırasıyla
+    std::vector<const Urun*> katalog() const;     // ada göre alfabetik
     std::vector<const Urun*> kritikStok() const;  // stoğu eşiğin altında olanlar
     // Kritik ürünler, stoğu eşiğin en çok altına düşen önce; eşitlikte barkod sırası.
     std::vector<const Urun*> acilSiparisler() const;
