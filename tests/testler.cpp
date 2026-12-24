@@ -193,10 +193,27 @@ void testDepoStok() {
     assert(!depo.stokCikis("yok", 1));
     assert(sabun->stok() == 0);
 
-    // int sınırını aşan giriş reddedilir
-    assert(depo.stokGiris("1", std::numeric_limits<int>::max()));
+    // Üst sınır: tam sınıra kadar girilir, bir fazlası reddedilir
+    assert(depo.stokGiris("1", Urun::enCokStok));
     assert(!depo.stokGiris("1", 1));
-    assert(sabun->stok() == std::numeric_limits<int>::max());
+    assert(!depo.stokGiris("1", std::numeric_limits<int>::max()));  // int taşmaz
+    assert(sabun->stok() == Urun::enCokStok);
+}
+
+void testDepoUstSinirlar() {
+    const Para enYuksek(Urun::enYuksekFiyatKurus);
+    Depo depo;
+    assert(!depo.ekle(
+        std::make_unique<TemizlikUrunu>("a", "Fiyat", enYuksek + Para(1), 1, 0)));
+    assert(!depo.ekle(
+        std::make_unique<TemizlikUrunu>("b", "Stok", Para(1), Urun::enCokStok + 1, 0)));
+
+    // Hepsi sınırda olan 1000 ürünün toplamı taşmaz
+    for (int i = 0; i < 1000; ++i) {
+        assert(depo.ekle(std::make_unique<TemizlikUrunu>(std::to_string(i), "Sınırda",
+                                                         enYuksek, Urun::enCokStok, 0)));
+    }
+    assert(depo.toplamDeger() == Para(100'000'000'000'000'000LL));
 }
 
 void testDepoRaporlar() {
@@ -236,6 +253,7 @@ int main() {
     testUrun();
     testDepoEkleVeBul();
     testDepoStok();
+    testDepoUstSinirlar();
     testDepoRaporlar();
     std::cout << "Tüm testler geçti\n";
 }

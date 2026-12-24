@@ -11,6 +11,10 @@ namespace depo {
 // Tüm ürün türlerinin soyut tabanı; tek başına nesnesi oluşturulamaz.
 class Urun {
 public:
+    // Üst sınırlar, fiyat * stok toplamının long long'u taşırmasını önler.
+    static constexpr long long enYuksekFiyatKurus = 100'000'000;  // 1.000.000 TL
+    static constexpr int enCokStok = 1'000'000;
+
     Urun(std::string barkod, std::string ad, Para fiyat, int stok, int kritikEsik);
     virtual ~Urun() = default;
 
@@ -26,7 +30,7 @@ public:
     int stok() const { return stok_; }
     int kritikEsik() const { return kritikEsik_; }
 
-    // Stoğu fark kadar değiştirir; sonuç negatif olacak ya da int'e sığmayacaksa reddeder.
+    // Stoğu fark kadar değiştirir; sonuç negatif olacak ya da enCokStok'u aşacaksa reddeder.
     bool stokDegistir(int fark);
 
 private:
