@@ -6,7 +6,6 @@ KTÜ Yazılım Geliştirme I (BILB2001) dönem projesi.
 - **Ekip:** Mert Öztürk (tek kişi)
 - **Rapor:** [docs/rapor.pdf](docs/rapor.pdf) (kaynağı `docs/rapor.html`)
 - **Sınıf diyagramı:** [docs/sinif-diyagrami.png](docs/sinif-diyagrami.png)
-- **Demo videosu:** _[DOLDURUN: bağlantı]_
 
 ## Derleme ve test
 
