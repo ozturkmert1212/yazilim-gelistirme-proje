@@ -8,10 +8,6 @@ PNG dosyaları buradaki Mermaid kodundan üretilir.
 ## Depo ve ürünler
 
 ```mermaid
----
-config:
-  theme: neutral
----
 classDiagram
     direction TB
 
@@ -96,10 +92,6 @@ classDiagram
 ## Şablon kaplar ve hatalar
 
 ```mermaid
----
-config:
-  theme: neutral
----
 classDiagram
     direction TB
 
@@ -125,21 +117,21 @@ classDiagram
         +begin() const_iterator
         +end() const_iterator
     }
-    class HashTablosu["HashTablosu&lt;Anahtar, Deger&gt;"] {
+    class HashTablosu~Anahtar, Deger~ {
         <<şablon>>
         -kovalar_ : vector~vector~Kayit~~
         -boyut_ : size_t
         +ekle(anahtar, deger) bool
         +bul(anahtar) const Deger#42;
     }
-    class Obek["Obek&lt;T, Once&gt;"] {
+    class Obek~T, Once~ {
         <<şablon>>
         -dizi_ : vector~T~
         +ekle(deger)
         +cikar()
         +tepe() const T&
     }
-    class IkiliAramaAgaci["IkiliAramaAgaci&lt;T, Once&gt;"] {
+    class IkiliAramaAgaci~T, Once~ {
         <<şablon>>
         -kok_ : unique_ptr~Dugum~
         +ekle(deger)
