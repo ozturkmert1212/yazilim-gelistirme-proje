@@ -23,6 +23,8 @@ th { background: #e6eef7; }
 .kunye { color: #333; margin-bottom: 5mm; }
 .diyagram { page: genis; break-before: page; break-after: page; text-align: center; }
 .diyagram img { width: 100%; }
+.dikey { page: auto; }
+.dikey img { width: auto; height: 240mm; }
 .diyagram p { margin: 2mm 0 0; font-size: 9.5pt; }
 </style>
 </head>
@@ -47,7 +49,7 @@ Depo: github.com/ozturkmert1212/yazilim-gelistirme-proje</p>
 <p>Kapsam dışında bırakılanlar: Veriler yalnız program açıkken bellekte durur, dosyaya kaydetme (E6) yoktur. Kayıtlı ürün silinemez ve bilgileri değiştirilemez. KDV oranı listede gösterilir ama envanter değerine katılmaz.</p>
 
 <h2>2. Sınıf diyagramı ve tasarım kararları</h2>
-<p>Sınıflar Şekil 1’dedir. Merkezde <code>Depo</code> durur: stok, geçmiş, sipariş ve raporların kuralları ondadır, tek bir ürünün kuralları <code>Urun</code>’dedir. <code>main.cpp</code> yalnız soru sorar ve sonucu yazar, bu yüzden testler menüye dokunmadan aynı sınıfları çağırır.</p>
+<p>Sınıflar Şekil 1 ve Şekil 2’dedir; ikisi de <code>docs/sinif-diyagrami.md</code> içindeki Mermaid kodundan üretildi. Merkezde <code>Depo</code> durur: stok, geçmiş, sipariş ve raporların kuralları ondadır, tek bir ürünün kuralları <code>Urun</code>’dedir. <code>main.cpp</code> yalnız soru sorar ve sonucu yazar, bu yüzden testler menüye dokunmadan aynı sınıfları çağırır.</p>
 
 
 <h3>Kalıtım: ürün türleri</h3>
@@ -56,9 +58,13 @@ Depo: github.com/ozturkmert1212/yazilim-gelistirme-proje</p>
 <h3>Kompozisyon ve sahiplik</h3>
 <p>Ürünlerin tek sahibi <code>Depo</code>’dur (<code>std::vector&lt;std::unique_ptr&lt;Urun&gt;&gt;</code>). Hash tablosu ve raporlar aynı ürünleri sahip olmayan <code>Urun*</code> ile gösterir; bu işaretçiler üzerinden hiçbir şey silinmez. Vektör büyüdüğünde yalnız <code>unique_ptr</code>’lar taşınır, ürünler yerinde kalır; bu yüzden tablodaki işaretçiler geçerliliğini korur. <code>Depo</code>’nun kopyası yasaktır: aynı ürünün iki sahibi olamaz.</p>
 
+<div class="diyagram dikey">
+<img src="sinif-diyagrami.png" alt="Depo ve ürünlerin UML sınıf diyagramı">
+<p>Şekil 1. Depo ve ürünler. Dolu baklava sahiplik, boş üçgen kalıtımdır; italik üye saf sanaldır.</p>
+</div>
 <div class="diyagram">
-<img src="sinif-diyagrami.svg" alt="DepoTakip UML sınıf diyagramı">
-<p>Şekil 1. DepoTakip sınıf diyagramı</p>
+<img src="sinif-diyagrami-kaplar.png" alt="Şablon kapların ve hataların UML sınıf diyagramı">
+<p>Şekil 2. Şablon kaplar ve hatalar. Kesikli ok bağımlılıktır.</p>
 </div>
 
 <h3>Para ve Tarih birer değer tipi</h3>
@@ -128,7 +134,7 @@ const_iterator end() const { return const_iterator(nullptr); }</pre>
 <tr><td>Claude Code</td><td>Bütün sınıflar ve şablon kaplar, menü, CMake dosyası</td><td>İki derleyicide uyarısız derleme, sanitizer’lı derlemede testler</td></tr>
 <tr><td>Claude Code</td><td><code>tests/testler.cpp</code></td><td>Kod bilerek bozularak testlerin hatayı yakaladığı denendi</td></tr>
 <tr><td>Claude Code (ayrı oturum)</td><td>Pull request’lerin incelenmesi</td><td>Bulgular düzeltilmeden önce yeniden üretildi, çoğuna test eklendi</td></tr>
-<tr><td>Claude Code</td><td>Rapor taslağı, UML diyagramı, README</td><td>Diyagram ve rapor kaynak kodla karşılaştırıldı</td></tr>
+<tr><td>Claude Code</td><td>Rapor taslağı, UML diyagramı (Mermaid), README</td><td>Diyagram ve rapor kaynak kodla karşılaştırıldı</td></tr>
 </table>
 <p>Programı kendim de çalıştırıp denedim. Kodda elle değişiklik yapmadım; düzeltmeleri de isteğim üzerine Claude yazdı.</p>
 
